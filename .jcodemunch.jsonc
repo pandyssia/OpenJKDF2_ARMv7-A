@@ -1,0 +1,13 @@
+{
+  // Index the engine and Android sources, not vendored libraries.
+  // Without this, lib/ and 3rdparty/ fill the default 2000-file cap and
+  // push parts of src/ out of the index.
+  "extra_ignore_patterns": [
+    "lib/**",
+    "3rdparty/**",
+    "src/external/**",
+    "packaging/dreamcast/**",
+    "docs/images/**"
+  ],
+  "max_folder_files": 5000
+}
