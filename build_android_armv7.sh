@@ -26,7 +26,10 @@ ROOT_DIR=$(pwd)
 mkdir -p build_android_armv7 && cd build_android_armv7
 OPENJKDF2_BUILD_DIR=$(pwd)
 
-cmake .. -DCMAKE_BUILD_TYPE=Release -DPLAT_ANDROID_ARMV7=ON --toolchain "$ROOT_DIR/cmake_modules/toolchain_android_armv7.cmake"
+# Added (K1): OPENJKDF2_K1_DIAGNOSTICS=1 compiles in the diagnostic logging (off by default)
+K1_DIAG_ARG=""
+if [ "$OPENJKDF2_K1_DIAGNOSTICS" = "1" ]; then K1_DIAG_ARG="-DK1_DIAGNOSTICS=ON"; fi
+cmake .. -DCMAKE_BUILD_TYPE=Release -DPLAT_ANDROID_ARMV7=ON $K1_DIAG_ARG --toolchain "$ROOT_DIR/cmake_modules/toolchain_android_armv7.cmake"
 make -j"$(nproc 2>/dev/null || sysctl -n hw.ncpu)" openjkdf2-armv7a
 
 cd "$ROOT_DIR/packaging/android-project"
@@ -40,8 +43,9 @@ cp "$OPENJKDF2_BUILD_DIR/SDL/libSDL3.so"                   "$JNI_DIR/libSDL3.so"
 cp "$OPENJKDF2_BUILD_DIR/SDL_mixer/lib/libSDL3_mixer.so"   "$JNI_DIR/libSDL3_mixer.so" 2>/dev/null || \
 cp "$OPENJKDF2_BUILD_DIR/SDL_mixer/libSDL3_mixer.so"       "$JNI_DIR/libSDL3_mixer.so"
 
-./gradlew assembleDebug
-cp app/build/outputs/apk/debug/app-debug.apk "$ROOT_DIR/android-OpenJKDF2-armeabi-v7a.apk"
+# Added (K1): a release (non-debuggable) APK, signed with the same stable key as before
+./gradlew assembleRelease
+cp app/build/outputs/apk/release/app-release.apk "$ROOT_DIR/android-OpenJKDF2-armeabi-v7a.apk"
 echo "Built $ROOT_DIR/android-OpenJKDF2-armeabi-v7a.apk"
 
 if [ "$1" = "install" ]; then

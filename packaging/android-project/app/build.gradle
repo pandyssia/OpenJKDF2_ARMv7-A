@@ -131,6 +131,14 @@ android {
         abortOnError false
     }
 
+    // Added (K1): a release build strips native symbols; keep them for libmain.so so simpleperf
+    // (packaging/android-profiling) can still name functions.
+    packaging {
+        jniLibs {
+            keepDebugSymbols.add('**/libmain.so')
+        }
+    }
+
     if (buildAsLibrary) {
         libraryVariants.all { variant ->
             variant.outputs.each { output ->

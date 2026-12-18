@@ -102,6 +102,12 @@ elseif(${CMAKE_SYSTEM_NAME} MATCHES "Windows" AND PLAT_AUTO)
     set(PLAT_MSVC TRUE)
 endif()
 
+# Added (K1): verbose diagnostic logging (see K1_DiagPrintf in src/stdPlatform.h)
+option(K1_DIAGNOSTICS "Compile in K1 diagnostic logging (input events, mip stats, wheel model scan, glow diagnostic)" OFF)
+if(K1_DIAGNOSTICS)
+    add_compile_definitions(K1_DIAGNOSTICS)
+endif()
+
 # General defs
 add_compile_definitions(
     OPENJKDF2_PROJECT_NAME=${PROJECT_NAME}

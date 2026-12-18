@@ -647,7 +647,7 @@ static void jkHudWheel_BuildPickupMap(void)
     jkHudWheel_ScanWorldPickups(sithWorld_g_pCurrentWorld);
     for (int bin = 0; bin < SITHBIN_NUMBINS; bin++) {
         if (jkHudWheel_aPickupModels[bin])
-            stdPlatform_Printf("jkHudWheel: pickup for bin %d: %s (%s)\n", bin,
+            K1_DiagPrintf("jkHudWheel: pickup for bin %d: %s (%s)\n", bin,
                                jkHudWheel_aPickupModels[bin]->filename,
                                jkHudWheel_aPickupNames[bin] ? jkHudWheel_aPickupNames[bin] : "?");
     }
@@ -679,7 +679,7 @@ static rdModel3* jkHudWheel_WeaponModel(int bin)
     if (!pPov)
         return NULL;
     pModel = jkHudWheel_FindSibling(pPov);
-    stdPlatform_Printf("jkHudWheel: bin %d view model %s -> %s\n", bin, pPov->filename, pModel ? pModel->filename : "(none, using view model)");
+    K1_DiagPrintf("jkHudWheel: bin %d view model %s -> %s\n", bin, pPov->filename, pModel ? pModel->filename : "(none, using view model)");
     return pModel ? pModel : pPov; // fists have only the view model
 }
 
@@ -714,7 +714,7 @@ static void jkHudWheel_PrepareModel(int slot, rdModel3* pModel, int bHideHands)
                                     ? pModel->aGeos[0].aMeshes[pNode->meshIdx].name : "";
             if (jkHudWheel_IsHandName(pNode->name) || jkHudWheel_IsHandName(pMeshName)) {
                 pSkip[n] = 1;
-                stdPlatform_Printf("jkHudWheel: %s: hiding node %s (mesh %s)\n", pModel->filename, pNode->name, pMeshName);
+                K1_DiagPrintf("jkHudWheel: %s: hiding node %s (mesh %s)\n", pModel->filename, pNode->name, pMeshName);
             }
         }
     }
@@ -822,7 +822,7 @@ static void jkHudWheel_SetupModels(void)
         rdModel3* pModel = jkHudWheel_WeaponModel(bin);
         int bPickup = (bin > 0 && bin < SITHBIN_NUMBINS && pModel && pModel == jkHudWheel_aPickupModels[bin]);
         int bViewModel = (pModel && pModel == jkHudWheel_ViewModel(bin)); // fists: the hands ARE the weapon
-        stdPlatform_Printf("jkHudWheel: weapon bin %d model %s%s\n", bin, pModel ? pModel->filename : "(none)", bPickup ? " (pickup)" : "");
+        K1_DiagPrintf("jkHudWheel: weapon bin %d model %s%s\n", bin, pModel ? pModel->filename : "(none)", bPickup ? " (pickup)" : "");
         if (!pModel)
             continue;
         rdThing_NewEntry(&jkHudWheel_aThings[i], pPlayer);

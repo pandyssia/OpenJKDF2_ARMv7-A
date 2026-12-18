@@ -57,6 +57,15 @@ int stdPlatform_Printf(const char *fmt, ...);
 uint32_t stdPlatform_GetTimeMsec();
 #endif
 
+// Added (K1): diagnostic logging (input events, texture/mip stats, wheel model scan) is compiled
+// out unless the build defines K1_DIAGNOSTICS (cmake -DK1_DIAGNOSTICS=ON, or
+// OPENJKDF2_K1_DIAGNOSTICS=1 with build_android_armv7.sh).
+#ifdef K1_DIAGNOSTICS
+#define K1_DiagPrintf(...) stdPlatform_Printf(__VA_ARGS__)
+#else
+#define K1_DiagPrintf(...) ((void)0)
+#endif
+
 int stdConsolePrintf(const char *fmt, ...);
 
 #ifdef TARGET_TWL

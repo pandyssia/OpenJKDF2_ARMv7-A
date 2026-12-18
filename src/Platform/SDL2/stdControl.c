@@ -893,7 +893,7 @@ void stdControl_ReadGamepad(int idx) {
             int len = 0;
             for (int a = 0; a < nAxes && a < 8 && len < 80; a++)
                 len += snprintf(raw + len, sizeof(raw) - len, " a%d=%d", a, SDL_GetJoystickAxis(pJoy, a));
-            stdPlatform_Printf("stdControl: pad %d LT %s RT %s (trigL=%d trigR=%d;%s)\n", idx,
+            K1_DiagPrintf("stdControl: pad %d LT %s RT %s (trigL=%d trigR=%d;%s)\n", idx,
                                l ? "down" : "up", r ? "down" : "up", trigL, trigR, raw);
             lastL = l;
             lastR = r;
@@ -1112,7 +1112,7 @@ void stdControl_ReadControls()
     if (stdControl_bHasPhysicalJoystick && (sithWeapon_controlOptions & 0x20)) {
         static int bLoggedOverride = 0;
         if (!bLoggedOverride) {
-            stdPlatform_Printf("stdControl: physical pad present, overriding 'disable joystick' (controlOptions=0x%x)\n", sithWeapon_controlOptions);
+            K1_DiagPrintf("stdControl: physical pad present, overriding 'disable joystick' (controlOptions=0x%x)\n", sithWeapon_controlOptions);
             bLoggedOverride = 1;
         }
         sithWeapon_controlOptions &= ~0x20;

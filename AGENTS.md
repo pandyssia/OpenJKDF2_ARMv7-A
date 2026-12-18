@@ -43,6 +43,8 @@ There's no device in the agent environment. Every build is tested by the owner o
    - Profiler lines begin with `k1prof:`.
    - Renderer messages begin with `std3D:`.
    - Input diagnostics use the tag `OpenJKDF2Input`.
+   - **Diagnostic logging is compiled out by default** (build 2ae onward): the input, `std3D: tex mips`, wheel-scan and glow diagnostics only exist in a diagnostic build. Start one with `gh workflow run android-armv7.yml --ref <branch> -f diagnostics=true` (or `OPENJKDF2_K1_DIAGNOSTICS=1 ./build_android_armv7.sh`; `-DK1_DIAGNOSTICS=ON` for cmake). Send diagnostic output through `K1_DiagPrintf` (`src/stdPlatform.h`). The `k1prof:` profiler and *Show performance timings* are a normal setting and are always available.
+   - Builds are **release** APKs (`assembleRelease`, not debuggable), signed with the stable key; `libmain.so` keeps its symbols for simpleperf.
 
    When analysing a log, extract the `GPU scene/post/ui` and `CPU …` lines with grep, and compare against the previous build.
 5. **No local Android build** in the agent sandbox, and normally no network for package installs. Rely on CI for compile errors. Keep C changes conservative: declare externs, check field names in `src/types.h`.
@@ -186,6 +188,6 @@ Advanced-page dependencies:
 5. **Controls polish:** auto-migrate old bindings, tune the wheel hold time, optional Dishonored-style layout.
 6. **Defaults:** decide release defaults. Single-pass combine is off by default, so HDR and the new bloom are inactive on a fresh install.
 7. **A "Classic" preset** that restores the original look (HDR off, original sky, etc.).
-8. **Before release:** remove temporary diagnostics (input logging, glow diagnostic, pickup-map logging), do a docs pass, merge `k1-render-build2b` → `master`, and tag `v*` to publish.
+8. **Before release:** (diagnostics are now compiled out by default; see section 3) do a docs pass, merge `k1-render-build2b` → `master`, and tag `v*` to publish.
 
 

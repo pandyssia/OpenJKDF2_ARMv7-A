@@ -114,12 +114,12 @@ static void Window_K1_BackEvent(int bDown)
             Window_k1BackEscape = 1;
             Window_k1BackFired = 1;
         }
-        stdPlatform_Printf("OpenJKDF2Input: Back down (%s)\n", Window_k1BackFired ? "menu: back" : "game");
+        K1_DiagPrintf("OpenJKDF2Input: Back down (%s)\n", Window_k1BackFired ? "menu: back" : "game");
     }
     else {
         if (Window_k1BackHeld && !Window_k1BackFired) {
             Window_k1BackMapPulse = 2;
-            stdPlatform_Printf("OpenJKDF2Input: Back tap -> map\n");
+            K1_DiagPrintf("OpenJKDF2Input: Back tap -> map\n");
         }
         Window_k1BackHeld = 0;
         Window_k1BackEscape = 0;

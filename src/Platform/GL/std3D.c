@@ -556,7 +556,7 @@ static int std3D_K1_WantGlow8(void)
 
 static int std3D_K1_SkipGlow(void)
 {
-#ifdef QOL_IMPROVEMENTS
+#if defined(QOL_IMPROVEMENTS) && defined(K1_DIAGNOSTICS) // Added (K1): glow diagnostic only in diagnostic builds
     return jkPlayer_bSkipGlowDiag && !jkPlayer_enableBloom && !jkPlayer_enableSSAO;
 #else
     return 0;
@@ -670,7 +670,7 @@ static void std3D_K1_LogTexStats(void)
     if (++frames < 300) return; // about every 5 seconds
     frames = 0;
     if (!(std3D_k1_statRgba + std3D_k1_statNoCopy + std3D_k1_statMismatch + std3D_k1_statReconv + std3D_k1_statReconvFail)) return;
-    stdPlatform_Printf("std3D: tex mips: mipmapped=%d noCopy=%d staleColormap=%d reconverted=%d (%u ms) reconvFailed=%d hash=%08x\n",
+    K1_DiagPrintf("std3D: tex mips: mipmapped=%d noCopy=%d staleColormap=%d reconverted=%d (%u ms) reconvFailed=%d hash=%08x\n",
         std3D_k1_statRgba, std3D_k1_statNoCopy, std3D_k1_statMismatch, std3D_k1_statReconv,
         (unsigned)std3D_k1_statReconvMs, std3D_k1_statReconvFail, (unsigned)std3D_k1_curHash);
     std3D_k1_statRgba = std3D_k1_statNoCopy = std3D_k1_statMismatch = std3D_k1_statReconv = std3D_k1_statReconvFail = 0;

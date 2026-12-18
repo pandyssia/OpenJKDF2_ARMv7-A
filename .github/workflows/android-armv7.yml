@@ -7,6 +7,11 @@ on:
     tags:
       - 'v*'        # pushing a tag like v1.0.0 publishes a GitHub Release
   workflow_dispatch:
+    inputs:
+      diagnostics:
+        description: 'Compile in K1 diagnostic logging (input events, mip stats, wheel scan)'
+        type: boolean
+        default: false
 
 permissions:
   contents: write   # needed to create releases on tag pushes
@@ -67,6 +72,7 @@ jobs:
           OPENJKDF2_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           OPENJKDF2_KEY_ALIAS: openjkdf2
           OPENJKDF2_ARM_MODE: ${{ matrix.arm_mode }}
+          OPENJKDF2_K1_DIAGNOSTICS: ${{ inputs.diagnostics && '1' || '0' }}
         run: ./build_android_armv7.sh
 
       - name: Verify APK (ABI, min SDK, native deps)

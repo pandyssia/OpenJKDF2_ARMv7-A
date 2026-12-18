@@ -3330,7 +3330,7 @@ void jkGuiRend_UpdateController()
                 jkGuiRend_activeMenu->lastMouseDownClickable = jkGuiRend_activeMenu->lastMouseOverClickable;
                 jkGuiRend_InvokeClicked(jkGuiRend_activeMenu->lastMouseOverClickable, jkGuiRend_activeMenu, jkGuiRend_mouseX, jkGuiRend_mouseY, 1);
             }
-            stdPlatform_Printf("a1\n");
+            K1_DiagPrintf("a1\n");
         }
     }
     else if (lastB1 && !valB1) {
@@ -3344,7 +3344,7 @@ void jkGuiRend_UpdateController()
                 jkGuiRend_activeMenu->lastMouseDownClickable = jkGuiRend_activeMenu->lastMouseOverClickable;
                 jkGuiRend_InvokeClicked(jkGuiRend_activeMenu->lastMouseOverClickable, jkGuiRend_activeMenu, jkGuiRend_mouseX, jkGuiRend_mouseY, 1);
             }
-            stdPlatform_Printf("a2\n");
+            K1_DiagPrintf("a2\n");
         }
 
         if (jkGuiRend_activeMenu) {
