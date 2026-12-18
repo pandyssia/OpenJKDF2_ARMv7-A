@@ -635,6 +635,45 @@ static size_t rendered_tris = 0;
 
 static void* loaded_colormap = NULL;
 
+// Added (K1): content hash of the colormap in use. A converted texture is valid for
+// any colormap with the same colors and light rows, whatever its address: a new
+// level's colormap often reuses the old one's address (or a stale one is seen while
+// loading), and comparing pointers left every texture of such a level on the
+// unfiltered, non-mipmapped path with no way back.
+static uint32_t std3D_k1_curHash = 0;
+static uint32_t std3D_K1_HashColormap(const rdColormap* pMap)
+{
+    if (!pMap) return 0;
+    uint32_t h = 2166136261u;
+    const uint8_t* p = (const uint8_t*)pMap->colors;
+    for (int i = 0; i < 256 * 3; i++) { h ^= p[i]; h *= 16777619u; }
+    if (pMap->lightlevel) {
+        p = (const uint8_t*)pMap->lightlevel;
+        for (int i = 0; i < 256; i++) { h ^= p[i]; h *= 16777619u; }
+        for (int i = 0; i < 256; i++) { h ^= p[10 * 256 + i]; h *= 16777619u; }
+    }
+    return h ? h : 1u;
+}
+// Added (K1): mip stats for the log (see std3D_K1_LogTexStats)
+static int std3D_k1_statRgba = 0, std3D_k1_statNoCopy = 0, std3D_k1_statMismatch = 0, std3D_k1_statReconv = 0, std3D_k1_statReconvFail = 0;
+static int std3D_k1_reconvThisFrame = 0;
+static uint32_t std3D_k1_statReconvMs = 0;
+#define K1_RECONV_PER_FRAME 16
+static void std3D_K1_LogTexStats(void)
+{
+    static int frames = 0;
+    if (++frames < 300) return; // about every 5 seconds
+    frames = 0;
+    if (!(std3D_k1_statRgba + std3D_k1_statNoCopy + std3D_k1_statMismatch + std3D_k1_statReconv + std3D_k1_statReconvFail)) return;
+    stdPlatform_Printf("std3D: tex mips: mipmapped=%d noCopy=%d staleColormap=%d reconverted=%d (%u ms) reconvFailed=%d hash=%08x\n",
+        std3D_k1_statRgba, std3D_k1_statNoCopy, std3D_k1_statMismatch, std3D_k1_statReconv,
+        (unsigned)std3D_k1_statReconvMs, std3D_k1_statReconvFail, (unsigned)std3D_k1_curHash);
+    std3D_k1_statRgba = std3D_k1_statNoCopy = std3D_k1_statMismatch = std3D_k1_statReconv = std3D_k1_statReconvFail = 0;
+    std3D_k1_statReconvMs = 0;
+}
+// Forward declarations (defined with the texture upload code)
+static int std3D_K1_Reconvert(rdDDrawSurface* tex);
+
 rdDDrawSurface* last_tex = NULL;
 int last_flags = 0;
 
@@ -1600,6 +1639,7 @@ int std3D_StartScene()
         }
 
         loaded_colormap = rdColormap_pCurMap;
+        std3D_k1_curHash = std3D_K1_HashColormap(rdColormap_pCurMap); // Added (K1)
     }
     else if (sithWorld_g_pCurrentWorld && sithWorld_g_pCurrentWorld->colormaps && loaded_colormap != sithWorld_g_pCurrentWorld->colormaps)
     {
@@ -1615,7 +1655,10 @@ int std3D_StartScene()
         }
 
         loaded_colormap = sithWorld_g_pCurrentWorld->colormaps;
+        std3D_k1_curHash = std3D_K1_HashColormap(sithWorld_g_pCurrentWorld->colormaps); // Added (K1)
     }
+    std3D_k1_reconvThisFrame = 0; // Added (K1)
+    std3D_K1_LogTexStats();       // Added (K1)
 
     if (memcmp(displaypal_data, stdDisplay_masterPalette, 0x300))
     {
@@ -3847,9 +3890,23 @@ void std3D_DoTex(rdDDrawSurface* tex, rdTri* tri, int tris_left)
     }
     int tex_id = tex->texture_id;
     // Added (K1): with filtering on, use the true-color copy (hardware filtered,
-    // mipmapped) if it was converted with the colormap now in use.
+    // mipmapped) if it was converted with a colormap equal to the one now in use.
+    // A texture that has no usable copy (uploaded before the level's colormap was
+    // known, or with a different one) is converted again here from its index data.
+    if (jkPlayer_enableTextureFilter && !tex->is_16bit && tex_id != 0 && std3D_k1_curHash
+        && tex->k1_colormap_hash != std3D_k1_curHash && tex->k1_tried_hash != std3D_k1_curHash
+        && std3D_k1_reconvThisFrame < K1_RECONV_PER_FRAME)
+    {
+        std3D_k1_reconvThisFrame++;
+        std3D_K1_Reconvert(tex);
+    }
     int bK1Rgba = jkPlayer_enableTextureFilter && !tex->is_16bit && tex_id != 0
-                  && tex->k1_rgba_texture_id && tex->k1_colormap == loaded_colormap;
+                  && tex->k1_rgba_texture_id && tex->k1_colormap_hash == std3D_k1_curHash;
+    if (jkPlayer_enableTextureFilter && !tex->is_16bit && tex_id != 0) {
+        if (bK1Rgba) std3D_k1_statRgba++;
+        else if (!tex->k1_rgba_texture_id) std3D_k1_statNoCopy++;
+        else std3D_k1_statMismatch++;
+    }
     glActiveTexture(GL_TEXTURE0 + 0);
     if (tex_id == 0)
         glBindTexture(GL_TEXTURE_2D, blank_tex_white);
@@ -4564,6 +4621,7 @@ static void std3D_K1_FreeConverted(rdDDrawSurface* texture)
     texture->k1_glow_lo_texture_id = 0;
     texture->k1_glow_hi_texture_id = 0;
     texture->k1_colormap = NULL;
+    texture->k1_colormap_hash = 0;
 }
 
 static void std3D_K1_ConvertPaletted(rdDDrawSurface* texture, const uint8_t* pPixels, uint32_t pitch, uint32_t w, uint32_t h)
@@ -4634,7 +4692,53 @@ static void std3D_K1_ConvertPaletted(rdDDrawSurface* texture, const uint8_t* pPi
 
     free(pRgba);
     texture->k1_colormap = pMap;
+    texture->k1_colormap_hash = std3D_K1_HashColormap(pMap);
     glBindTexture(GL_TEXTURE_2D, blank_tex);
+}
+
+// Added (K1): re-create a texture's true-color copy from the index texture that is
+// still on the GPU (R8, level 0). GLES has no glGetTexImage, so read it back through
+// a framebuffer. Only the READ framebuffer binding is touched, and restored.
+static int std3D_K1_Reconvert(rdDDrawSurface* tex)
+{
+    tex->k1_tried_hash = std3D_k1_curHash; // one try per colormap, success or not
+    uint32_t w = tex->k1_w, h = tex->k1_h;
+    if (!w || !h || !tex->texture_id) { std3D_k1_statReconvFail++; return 0; }
+
+    static GLuint readFbo = 0;
+    if (!readFbo) glGenFramebuffers(1, &readFbo);
+    GLint prevRead = 0;
+    glGetIntegerv(GL_READ_FRAMEBUFFER_BINDING, &prevRead);
+    glBindFramebuffer(GL_READ_FRAMEBUFFER, readFbo);
+    glFramebufferTexture2D(GL_READ_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, (GLuint)tex->texture_id, 0);
+
+    int ok = 0;
+    uint8_t* pRgbaRead = NULL;
+    uint8_t* pIdx = NULL;
+    if (glCheckFramebufferStatus(GL_READ_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE) {
+        pRgbaRead = (uint8_t*)malloc((size_t)w * h * 4);
+        pIdx = (uint8_t*)malloc((size_t)w * h);
+        if (pRgbaRead && pIdx) {
+            glPixelStorei(GL_PACK_ALIGNMENT, 4);
+            glReadPixels(0, 0, w, h, GL_RGBA, GL_UNSIGNED_BYTE, pRgbaRead);
+            for (size_t i = 0; i < (size_t)w * h; i++) pIdx[i] = pRgbaRead[i * 4]; // R8: index is the red channel
+            ok = 1;
+        }
+    }
+    glFramebufferTexture2D(GL_READ_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, 0, 0);
+    glBindFramebuffer(GL_READ_FRAMEBUFFER, (GLuint)prevRead);
+    free(pRgbaRead);
+
+    if (!ok) { free(pIdx); std3D_k1_statReconvFail++; return 0; }
+
+    uint32_t t0 = SDL_GetTicks();
+    glActiveTexture(GL_TEXTURE0 + 0);
+    std3D_K1_FreeConverted(tex);
+    std3D_K1_ConvertPaletted(tex, pIdx, w, w, h);
+    free(pIdx);
+    std3D_k1_statReconvMs += SDL_GetTicks() - t0;
+    if (tex->k1_rgba_texture_id) std3D_k1_statReconv++; else std3D_k1_statReconvFail++;
+    return tex->k1_rgba_texture_id != 0;
 }
 
 int std3D_AddToTextureCache(tVBuffer *vbuf, rdDDrawSurface *texture, int is_alpha_tex, int no_alpha)
@@ -4697,6 +4801,10 @@ int std3D_AddToTextureCache(tVBuffer *vbuf, rdDDrawSurface *texture, int is_alph
     texture->k1_glow_lo_texture_id = 0;
     texture->k1_glow_hi_texture_id = 0;
     texture->k1_colormap = NULL;
+    texture->k1_colormap_hash = 0;
+    texture->k1_tried_hash = 0;
+    texture->k1_w = (uint16_t)width;
+    texture->k1_h = (uint16_t)height;
 
     if (vbuf->format.format.is16bit)
     {
@@ -5465,6 +5573,7 @@ void std3D_PurgeEntireTextureCache()
     // pointer check in std3D_StartScene would keep the old world's palette
     // (a level loaded after another, a palette switched back and forth).
     loaded_colormap = NULL;
+    std3D_k1_curHash = 0; // Added (K1)
 
     if (Main_bHeadless) {
         std3D_loadedTexturesAmt = 0;

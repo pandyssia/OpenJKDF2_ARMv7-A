@@ -1073,6 +1073,9 @@ typedef struct rdDDrawSurface
     uint32_t k1_glow_lo_texture_id; // glow (light-table) color at the darkest light rows
     uint32_t k1_glow_hi_texture_id; // ... and at the brightest row the shader uses
     void* k1_colormap;
+    uint32_t k1_colormap_hash; // content hash of that colormap (0 = no converted copy); pointers are reused across levels
+    uint32_t k1_tried_hash;    // colormap hash a lazy re-conversion was last tried for, so a failure is not retried every draw
+    uint16_t k1_w, k1_h;       // size of the index texture, for the lazy re-conversion
 #endif
 } rdDDrawSurface;
 

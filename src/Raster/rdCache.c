@@ -559,6 +559,15 @@ int rdCache_SendFaceListToHardware()
                 mipmap_level = 0;
             }
 
+#ifdef SDL2_RENDER
+            // Added (K1): horizon sky. The sky's z is the far distance, so the distance
+            // rule above always picks the smallest engine mip, which is too blurry to
+            // show any detail now that the sky is sampled per pixel. Use the full-size
+            // texture; the GL mip chain handles minification.
+            if (active_6c->k1SkyScale > 0.0)
+                mipmap_level = 0;
+#endif
+
             // Look for the closest mipmap that's been loaded
 #ifdef TARGET_RETRO_HOMEBREW
             int mipmap_level_orig = mipmap_level;

@@ -222,3 +222,9 @@ Each value is the average milliseconds per frame over the last second. The zones
 ## Background audio (build 2w)
 
 SDL pauses its own audio devices (the music) when the app goes to the background, and blocks the game thread, but OpenAL Soft keeps its own output thread running, so sound effects and ambience kept playing over the launcher. `Window_K1_AppEventWatch` (an SDL event watch, called synchronously on the Android UI thread) calls `alcDevicePauseSOFT` on `SDL_EVENT_WILL_ENTER_BACKGROUND` and `alcDeviceResumeSOFT` on `SDL_EVENT_DID_ENTER_FOREGROUND` (`stdSound_K1_SetBackground`). It must be a watch, not a case in the event loop, because the event loop does not run while the app is in the background.
+
+## Mipmapped copies after level loads (build 2y)
+
+- A converted (true-color, mipmapped) copy of a paletted texture is tied to the colormap it was converted with. It used to be compared by pointer, and a texture uploaded while the level's colormap was not known yet (or with a stale one) stayed on the unfiltered, non-mipmapped path for the whole level, which shimmers in the distance. The comparison is now a content hash of the colormap (`std3D_K1_HashColormap`).
+- `std3D_DoTex` converts a texture again when its copy is missing or was made with a different colormap, once per colormap, at most 16 per frame (`std3D_K1_Reconvert`). The index texture is still on the GPU, so it is read back through a framebuffer. The `std3D: tex mips:` log line (about every 5 s) shows how many draws used the mipmapped copy, how many had none or a stale one, and how long the re-conversions took.
+- Horizon sky faces always use the full-size engine mip (`rdCache.c`); the distance rule picked the smallest one, which is a flat color at the sky's far distance.
