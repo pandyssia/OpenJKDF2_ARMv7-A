@@ -72,13 +72,6 @@ uniform sampler2D texGlowLo;  // glow color at the darkest light-table row
 uniform sampler2D texGlowHi;  // ... and at row 10 (light = 1.0)
 uniform int k1_a2c;           // 1 = MSAA on and alpha to coverage enabled
 uniform vec3 k1_pal0;         // palette color 0 (what transparent texels hold)
-uniform vec4 k1SkyCam;        // Added (K1): canvas center x, y, 1/focal length, camera yaw (radians)
-uniform mat3 k1SkyRot;        // Added (K1): camera to world rotation (right, forward, up)
-uniform vec2 k1SkyFwd;        // Added (K1): camera forward direction in the horizontal plane
-float k1SkyW = 0.0;            // Added (K1): 0..1 weight of the overhead (polar) sky mapping
-vec4 k1SkySample2 = vec4(0.0); // Added (K1): sky texture sampled with the overhead mapping
-vec2 k1SkyGx = vec2(0.0), k1SkyGy = vec2(0.0); // Added (K1): wrap-free texture gradients for the sky
-float k1Light;                // Added (K1): f_light, or 1.0 for horizon sky (marked by f_light < 0)
 uniform float k1_hdrLight;    // Added (K1): 1 = HDR scene, vertex color is stored at half scale
 
 // Added: Custom RGB lightsaber rendering.
@@ -212,7 +205,7 @@ vec4 bilinear_paletted()
 vec4 bilinear_paletted_light(float index)
 {
     // Makes sure light is in a sane range
-    float light = clamp(k1Light, 0.0, 1.0);
+    float light = clamp(f_light, 0.0, 1.0);
 
     // Special case for lightsabers
     //if (index * 255.0 >= 16.0 && index * 255.0 < 17.0)
@@ -286,59 +279,7 @@ void main(void)
         adj_texcoords = parallax_mapping(f_uv, face_normals_parallax, adjusted_coords_parallax);
     }
 
-    // Added (K1): horizon sky, per pixel. The pixel's view direction gives a yaw and
-    // an elevation; the texture scrolls by the level's pixels-per-revolution with
-    // both, so the sky stays fixed to the world. Yaw is taken relative to the
-    // camera's heading, so the wrap seam sits behind the camera (no mip seam).
-    k1Light = f_light;
-    if (f_light < 0.0)
-    {
-        k1Light = 1.0;
-        vec3 d = k1SkyRot * vec3((f_coord.x - k1SkyCam.x) * k1SkyCam.z, 1.0, (k1SkyCam.y - f_coord.y) * k1SkyCam.z);
-        vec2 h = d.xy;
-        float yawRel = atan(k1SkyFwd.x * h.y - k1SkyFwd.y * h.x, dot(k1SkyFwd, h));
-        float elev = atan(d.z, length(h));
-        vec2 ts = vec2(textureSize(tex, 0));
-        float kU = -f_light;
-        float kV = kU * ts.x / ts.y;
-        adj_texcoords = f_uv + vec2(-(k1SkyCam.w + yawRel) * kU, -elev * kV);
-        // Added (K1): overhead sky. The cylinder mapping above pinches every texel
-        // column into one point at the zenith. Above ~40 degrees it is cross-faded
-        // into an azimuthal-equidistant mapping: the angle from straight up becomes a
-        // radius and the yaw an angle on a flat disc, uv = k * (pi/2 - elev) * (cos yaw, sin yaw).
-        // That has no singularity at the pole, and its radial rate k (= kV, texels per
-        // radian) matches the cylinder's vertical rate. Yaw is absolute, so it stays
-        // fixed to the world. Both mappings are sampled here (this branch is uniform
-        // across a sky face, so the derivatives stay valid) and mixed after the fetch.
-        k1SkyW = smoothstep(0.70, 1.22, elev);
-        float k1Yaw = k1SkyCam.w + yawRel;
-        float k1R = 1.5707963 - elev;
-        vec2 k1Uv2 = f_uv + (kV * 1.2 * k1R) * vec2(cos(k1Yaw), sin(k1Yaw));
-        k1SkySample2 = texture(tex, k1Uv2);
-        // Texture gradients for the sky. The hardware derivative of yaw jumps by a whole
-        // turn across the atan seam behind the camera, which picked the smallest mip and
-        // drew a bright line there; remove the jump so the gradient is the real one.
-        float k1Tau = 6.2831853;
-        float k1DyX = dFdx(yawRel), k1DyY = dFdy(yawRel);
-        k1DyX -= k1Tau * floor(k1DyX / k1Tau + 0.5);
-        k1DyY -= k1Tau * floor(k1DyY / k1Tau + 0.5);
-        k1SkyGx = vec2(-k1DyX * kU, -dFdx(elev) * kV);
-        k1SkyGy = vec2(-k1DyY * kU, -dFdy(elev) * kV);
-        if (k1SkyW > 0.5 && tex_mode != TEX_MODE_K1_RGBA)
-        {
-            adj_texcoords = k1Uv2; // paletted modes can't blend indices: switch at the midpoint instead
-            k1SkyGx = dFdx(k1Uv2);
-            k1SkyGy = dFdy(k1Uv2);
-        }
-    }
-
-    // Added (K1): explicit gradients so the sky can supply seam-free ones; identical to
-    // texture() for everything else.
-    vec2 k1Gx = dFdx(adj_texcoords), k1Gy = dFdy(adj_texcoords);
-    if (f_light < 0.0) { k1Gx = k1SkyGx; k1Gy = k1SkyGy; }
-    vec4 sampled = textureGrad(tex, adj_texcoords, k1Gx, k1Gy);
-    if (k1SkyW > 0.0 && tex_mode == TEX_MODE_K1_RGBA)
-        sampled = mix(sampled, k1SkySample2, k1SkyW); // Added (K1): overhead sky cross-fade
+    vec4 sampled = texture(tex, adj_texcoords);
     vec4 sampledEmiss = texture(texEmiss, adj_texcoords);
     vec4 sampled_color = vec4(1.0, 1.0, 1.0, 1.0);
     vec4 vertex_color = f_color;
@@ -373,7 +314,7 @@ void main(void)
             discard;
 
         // Makes sure light is in a sane range
-        float light = clamp(k1Light, 0.0, 1.0);
+        float light = clamp(f_light, 0.0, 1.0);
 
         // Special case for lightsabers
         //if (index * 255.0 >= 16.0 && index * 255.0 < 17.0)
@@ -402,7 +343,7 @@ void main(void)
             sampled_color.a = 1.0;
 
         // Glow: light-table color for this light level (rows 0..10 cover light 0..1)
-        float glow_t = clamp(clamp(k1Light, 0.0, 1.0) * (64.0 / 60.0), 0.0, 1.0);
+        float glow_t = clamp(clamp(f_light, 0.0, 1.0) * (64.0 / 60.0), 0.0, 1.0);
         vec3 glow = mix(texture(texGlowLo, adj_texcoords).rgb, texture(texGlowHi, adj_texcoords).rgb, glow_t);
         color_add = vec4(glow * light_mult, 1.0);
 

@@ -76,7 +76,6 @@ There's no device in the agent environment. Every build is tested by the owner o
 | Bloom (dual filter) | `std3D_K1_GenBloomLevel`, `std3D_K1_DrawQuadPass`, `resource/shaders/k1bloom_*.glsl` | Prefilter at ½ resolution (glow plus scene above 0.8, knee 0.3), 5 levels down to 1/32, upsample into separate textures (no float blending). Strength = setting × 1.6 / 5. |
 | HDR lighting (light above 1.0) | `rdroid_k1LightCeiling` (`src/Engine/rdroid.c`); clamps in `rdPrimit3.c`, `rdLight.c`, `rdCache.c`, `sithRender.c` | The ceiling is 2.0 while HDR is active, set in `std3D_StartScene`. Vertex color is stored at half scale under HDR and doubled in `default_f.glsl` (`k1_hdrLight`). |
 | MSAA + alpha to coverage | `std3D_K1_MsaaActive`, `gl_SampleMask` in `default_f.glsl` | Hardware blit resolve, then invalidate. MSAA and SSAO are mutually exclusive. |
-| Horizon sky per pixel | `sithRenderSky_HorizonFaceToPlane`, `rdProcEntry.k1SkyScale`, `std3D_K1_SetSkyUniforms`, `k1SkyCam`/`k1SkyRot`/`k1SkyFwd` | Sky vertices carry a **negative** `lightLevel` = −(texels per radian / texture width). The shader turns it into per-pixel yaw/elevation UVs. `k1Light` replaces `f_light` everywhere in the shader. |
 | Scene-space 2D quads | `std3D_K1_DrawSceneRect` | Translucent premultiplied rects in the scene pass (wheel backgrounds). Halves its color under HDR. |
 | Integer menu/HUD scaling | `Window_GetMenuRect`, `Window_bMenuIntegerScale`, `stdDisplay_SetMode`, `jkMain` resize functions, `jkPlayer_K1_SnapHudScale` | 2D buffers are created at the window size, not 960 lines tall. |
 | 2D layer bandwidth | `stdDisplay.c`, `std3D_DrawMenu` | Row-major fills and copies; dirty 16-row bands; triple-buffered uploads; overlay only drawn when used. |
@@ -152,9 +151,9 @@ Advanced-page dependencies:
 - **Per-vertex clamping breaks interpolation.** If vertex colors saturate at 1.0 and a per-pixel multiplier carries the rest, quads show a darker triangle along the diagonal. Encode the full range in the vertex (half scale) and expand in the shader.
 - **`sithRender` lighting shortcuts.** It turns uniform-gouraud faces into flat-lit `DIFFUSE` faces, and faces in sectors with ambient ≥ 1 into `FULLYLIT` (an old software-renderer optimization). Any lighting change must cover flat light in `rdCache` (lighting capability 1/2) and both surface paths in `sithRender`, not only the gouraud path.
 - **8-bit casts wrap.** `(uint8_t)` of a value above 255 wraps to dark instead of saturating. Clamp first; this bit the colormap tint path once lights exceeded 1.0.
-- **`RD_TEXTUREMODE_AFFINE` is 0,** so many faces are "affine". Don't use the texture mode (or the `0x20000` triangle flag) to detect sky. Use `rdProcEntry.k1SkyScale`.
+- **`RD_TEXTUREMODE_AFFINE` is 0,** so many faces are "affine". Don't use the texture mode (or the `0x20000` triangle flag) to detect sky.
 - **`rdProcEntry`s come from `rdCache_GetProcEntry`.** Initialize any new field there; entries are reused and qsorted by value.
-- **Original horizon sky** is screen-space (2.5D): it slides against geometry and repeats at wide FOV. The port's default FOV is 90° *vertical* (`r_fovIsVertical`), which is ~116° horizontal at 16:10. The per-pixel sky fixes this. Ceiling skies were always 3D-correct.
+- **Sky:** the original screen-space sky mapping is in use. A per-pixel world-fixed sky (builds 2u to 2ab) was removed in build 2ac; horizon and ceiling sky faces use different mappings and met along a seam (see `docs/K1_RENDERING.md`, "Sky").
 - **Cog symbol tables:** a script's table has the hash table; instance copies (`pCog->pSymbolTable`) don't. Look a name up in `pCog->pScript->pSymbolTable`, then index the instance table by the same id. Symbol ids ≥ 0x100 refer to the global table.
 - **Weapon `*0` models (`kyw0.3do` etc.) include the player's hand.** Pickup models come from item templates' cogs. Fists have no pickup; use the view model with no mesh hiding.
 - **The POV pass is skipped in the idle third-person camera.** Anything drawn "with the weapon" must hook `jkGame` after `jkPlayer_DrawPov()`, not inside it.
@@ -176,7 +175,7 @@ Advanced-page dependencies:
 
 ## 8. Open work (as of build 2u)
 
-1. **Waiting on owner feedback:** HDR lights (2r–2t) and the per-pixel sky's scale on Sulon (2u). Possible follow-up: fade the sky texture near the zenith.
+1. **Waiting on owner feedback:** HDR lights (2r–2t).
 2. **Performance, in priority order:**
    1. UI/HUD pass (2.2 ms GPU + ~2 ms CPU): draw the HUD directly, or fold it into the combine.
    2. Scene shader (~9 ms): specialized variants, skip the unconditional `texEmiss` fetch and glow fetches when unused, avoid the glow MRT write for non-glowing draws. First measure fill-bound vs not, and overdraw.

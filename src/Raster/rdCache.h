@@ -27,8 +27,6 @@ extern "C" {
 #define rdCache_ProcFaceCompare_ADDR (0x0043E170)
 
 int rdCache_Startup();
-extern int rdCache_k1SkyVerts;        // Added (K1): sky diagnostics, build 2v
-extern float rdCache_k1SkyScaleLast;  // Added (K1): sky diagnostics, build 2v
 MATH_FUNC void rdCache_AdvanceFrame();
 MATH_FUNC void rdCache_FinishFrame();
 MATH_FUNC void rdCache_Reset();

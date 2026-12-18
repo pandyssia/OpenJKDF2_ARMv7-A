@@ -35,10 +35,6 @@ static int rdCache_totalNormalNGons = 0;
 static int rdCache_totalSolidNGons = 0;
 #endif // RDCACHE_RENDER_NGONS
 
-// Added (K1): sky diagnostics, build 2v (read and reset by std3D_K1_SetSkyUniforms)
-int rdCache_k1SkyVerts = 0;
-float rdCache_k1SkyScaleLast = 0.0f;
-
 int rdCache_Startup()
 {
     return 1;
@@ -120,7 +116,6 @@ rdProcEntry *rdCache_GetProcEntry()
 
     // Added: Try and prevent weird issues.
     out_procEntry->material = NULL;
-    out_procEntry->k1SkyScale = 0.0; // Added (K1)
 
     return out_procEntry;
 }
@@ -559,15 +554,6 @@ int rdCache_SendFaceListToHardware()
                 mipmap_level = 0;
             }
 
-#ifdef SDL2_RENDER
-            // Added (K1): horizon sky. The sky's z is the far distance, so the distance
-            // rule above always picks the smallest engine mip, which is too blurry to
-            // show any detail now that the sky is sampled per pixel. Use the full-size
-            // texture; the GL mip chain handles minification.
-            if (active_6c->k1SkyScale > 0.0)
-                mipmap_level = 0;
-#endif
-
             // Look for the closest mipmap that's been loaded
 #ifdef TARGET_RETRO_HOMEBREW
             int mipmap_level_orig = mipmap_level;
@@ -905,17 +891,6 @@ int rdCache_SendFaceListToHardware()
 #endif
                 }
 
-#ifdef SDL2_RENDER
-                // Added (K1): horizon sky. The shader works out the sky coordinates per
-                // pixel from the view direction; a negative light level marks the face
-                // and carries the scale (texels per radian / texture width).
-                if (active_6c->k1SkyScale > 0.0 && actual_width > 0.0)
-                {
-                    rdCache_aHWVertices[rdCache_totalVerts].lightLevel = -(active_6c->k1SkyScale / actual_width);
-                    rdCache_k1SkyVerts++; // Added (K1): sky diagnostics, build 2v
-                    rdCache_k1SkyScaleLast = rdCache_aHWVertices[rdCache_totalVerts].lightLevel;
-                }
-#endif
                 red_and_alpha = vertex_r;
                 v45 = active_6c->colormap;
                 if ( v45 != rdColormap_pIdentityMap )

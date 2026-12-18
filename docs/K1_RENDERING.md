@@ -137,21 +137,9 @@ Next targets are render-list submission, the weapon draw, and presentation. Bloo
 *To measure on the device:* `GPU scene` with HDR on vs off (R11G11B10F vs RGB10_A2), `GPU post` with bloom on vs off, and banding in bright gradients (R11G11B10F has fewer bits than RGB10_A2 above half brightness).
 
 
-## Horizon sky per pixel (build 2u)
+## Sky (original engine rendering)
 
-Levels such as *Return Home to Sulon* use a "horizon sky". The original renderer painted the sky texture flat across the screen. It scrolled the texture with the camera's yaw and pitch (`sithRenderSky_HorizonFaceToPlane`) and mapped it linearly in screen space. That is a 2.5D trick: the sky slid against the level geometry as you turned. At wide fields of view the flat mapping ran out and the texture repeated in visible stripes. The port's default 90° vertical field of view is about 116° horizontal at 16:10 and 121° at 16:9, against 90° at 4:3 originally.
-
-With the GL renderer the sky is now computed per pixel:
-
-- `sithRenderSky` stores only the texture offsets in the vertices. It sets `rdProcEntry.k1SkyScale` = pixels per revolution / 2π, in texels per radian.
-- `rdCache` marks sky vertices with a negative light level carrying that scale divided by the texture width.
-- The scene shader rebuilds each sky pixel's view direction from its canvas position, the camera's focal length and the camera rotation (`k1SkyCam`, `k1SkyRot`).
-- Yaw and elevation of that direction scroll the texture at the level's own rate, so the sky is fixed to the world like a skybox. Turning at the screen center scrolls exactly as before.
-- Yaw is measured relative to the camera's heading, so the 360° wrap falls behind the camera and never causes a mip seam.
-- Build 2v (temporary): on a flat-color sky report, `std3D_K1_SetSkyUniforms` logs a `std3D: sky uniforms` line about once a second, with the uniform locations, focal length, yaw and the number of sky vertices marked since the last line. Remove it once the sky is fixed.
-- Overhead sky (build 2z): the cylinder mapping pinches the texture into a point at the zenith. Above about 40 degrees elevation (smoothstep from 0.70 to 1.22 rad) the shader cross-fades into an azimuthal-equidistant mapping, `uv = 1.2 * kV * (pi/2 - elev) * (cos yaw, sin yaw)`, which has no singularity at the pole and the same radial scale as the cylinder. Both mappings are sampled; the colors are mixed after the fetch for the true-color (K1) texture path. The paletted paths cannot mix indices, so they switch mappings at the midpoint. Tune the band and the 1.2 factor if the blend looks stretched or ghosted.
-
-**What changes in the look:** the sky's on-screen scale now follows pixels per revolution in both directions. The original drew it at the horizon distance per pixel instead. Where a level's two values disagree, the sky looks somewhat larger or smaller than before. Looking almost straight up, the texture converges toward a point, as any cylinder-style sky does. Ceiling skies (for example *Canyon Oasis*) were already projected in 3D and are unchanged. The cost is a handful of math instructions on sky pixels only.
+The sky uses the engine's original rendering: horizon and ceiling sky faces keep the screen-space mapping from `sithRenderSky.c`, drawn by the unchanged shader path. A per-pixel, world-fixed sky (builds 2u to 2ab: `k1SkyScale`, `k1SkyCam`/`k1SkyRot`, polar overhead mapping, ceiling-face handling) was tried and removed in build 2ac because horizon and ceiling sky faces use different mappings and met along a visible seam. See the git history of builds 2u to 2ab if it is picked up again; the level survey showed 9 levels mix both face kinds (01 Nar Shaddaa, 04 Escape house, 10 Cargo, 15 Maw, 18 Ascend, boss 15, CTF c1 to c3), and 7 levels have a ceiling-only sky that is a real plane at a fixed height.
 
 ## Planned: HDR lighting and bloom (design notes)
 
@@ -227,6 +215,3 @@ SDL pauses its own audio devices (the music) when the app goes to the background
 
 - A converted (true-color, mipmapped) copy of a paletted texture is tied to the colormap it was converted with. It used to be compared by pointer, and a texture uploaded while the level's colormap was not known yet (or with a stale one) stayed on the unfiltered, non-mipmapped path for the whole level, which shimmers in the distance. The comparison is now a content hash of the colormap (`std3D_K1_HashColormap`).
 - `std3D_DoTex` converts a texture again when its copy is missing or was made with a different colormap, once per colormap, at most 16 per frame (`std3D_K1_Reconvert`). The index texture is still on the GPU, so it is read back through a framebuffer. The `std3D: tex mips:` log line (about every 5 s) shows how many draws used the mipmapped copy, how many had none or a stale one, and how long the re-conversions took.
-- Horizon sky faces always use the full-size engine mip (`rdCache.c`); the distance rule picked the smallest one, which is a flat color at the sky's far distance.
-- Sky seam (build 2aa): behind the camera the yaw from `atan` wraps by a full turn, so the hardware's derivative spiked there, chose the smallest mip and drew a thin bright line. The sky is now fetched with `textureGrad` and gradients built from the wrap-corrected yaw and the elevation (`k1SkyGx`, `k1SkyGy`); other surfaces use their normal derivatives, so they are unchanged.
-- Ceiling sky (build 2ab): levels such as Sulon draw the overhead sky as separate *ceiling* sky faces (`sithRenderSky_CeilingFaceToPlane`) with their own planar mapping, so the horizon faces (per-pixel mapping) and the ceiling faces met along a visible seam; the seam was a polygon edge, not a derivative spike, which is why the `textureGrad` change did not remove it. Ceiling faces now zero their UVs and set `k1SkyScale` like the horizon faces, so one shader mapping covers the whole sky. Levels with a horizon scale of 0 keep the original mapping.

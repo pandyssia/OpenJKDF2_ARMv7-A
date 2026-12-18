@@ -47,10 +47,6 @@ void sithRenderSky_HorizonFaceToPlane(rdProcEntry *pProcEntry, sithSurfaceInfo *
     
     pVertUV = pProcEntry->aTexVerticies;
     pVertXYZ = pProcEntry->aVertices;
-#if defined(SDL2_RENDER) && !defined(TARGET_TWL)
-    // Added (K1): same scroll rate as the original: pixels per revolution / 2 pi per radian
-    pProcEntry->k1SkyScale = sithSector_horizontalPixelsPerRev > 0.0 ? sithSector_horizontalPixelsPerRev * (flex_t)(1.0 / 6.283185307) : 0.0;
-#endif
 
     while ( num_vertices )
     {
@@ -73,18 +69,8 @@ void sithRenderSky_HorizonFaceToPlane(rdProcEntry *pProcEntry, sithSurfaceInfo *
         tmp2 = (pVertXYZ->y - rdCamera_g_pCurCamera->pCanvas->half_screen_height) * sithSector_flt_8553C0;
 #endif
 
-#if defined(SDL2_RENDER) && !defined(TARGET_TWL)
-        // Added (K1): the GL shader computes the sky per pixel from the view
-        // direction (fixed to the world, like a skybox). The vertex keeps only the
-        // offsets; the original screen-space mapping slid against the level and
-        // repeated at the screen edges.
-        (void)tmp1; (void)tmp2;
-        pVertUV->x = 0.0;
-        pVertUV->y = 0.0;
-#else
         pVertUV->x = tmp1 * sithSector_flt_8553C8 - tmp2 * sithSector_flt_8553F4 + sithSector_flt_8553B8;
         pVertUV->y = tmp2 * sithSector_flt_8553C8 + tmp1 * sithSector_flt_8553F4 + sithSector_flt_8553C4;
-#endif
         rdVector_Add2Acc(pVertUV, &sithWorld_g_pCurrentWorld->horizonSkyOffset);
         rdVector_Add2Acc(pVertUV, &pSurfaceInfo->face.texVertOffset);
 
@@ -140,18 +126,6 @@ void sithRenderSky_CeilingFaceToPlane(rdProcEntry *pProcEntry, sithSurfaceInfo *
         rdVector_Scale3Acc(&a1a, tmp);
         pVertUV = &pProcEntry->aTexVerticies[i];
         rdVector_Add3Acc(&a1a, &sithCamera_g_pCurCamera->lookPos);
-#if defined(SDL2_RENDER) && !defined(TARGET_TWL)
-        // Added (K1): overhead sky. Ceiling faces take the same per-pixel mapping as the
-        // horizon faces (see sithRenderSky_HorizonFaceToPlane and default_f.glsl). With
-        // their own planar mapping they met the horizon faces along a visible seam,
-        // since the two mappings don't agree where one polygon ends and the other begins.
-        if (sithSector_horizontalPixelsPerRev > 0.0) {
-            pVertUV->x = 0.0;
-            pVertUV->y = 0.0;
-            pProcEntry->k1SkyScale = sithSector_horizontalPixelsPerRev * (flex_t)(1.0 / 6.283185307);
-        }
-        else
-#endif
         rdVector_Scale2(pVertUV, (rdVector2*)&a1a, 16.0);
 
 #ifdef QOL_IMPROVEMENTS
