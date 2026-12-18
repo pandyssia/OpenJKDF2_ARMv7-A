@@ -149,6 +149,7 @@ With the GL renderer the sky is now computed per pixel:
 - Yaw and elevation of that direction scroll the texture at the level's own rate, so the sky is fixed to the world like a skybox. Turning at the screen center scrolls exactly as before.
 - Yaw is measured relative to the camera's heading, so the 360° wrap falls behind the camera and never causes a mip seam.
 - Build 2v (temporary): on a flat-color sky report, `std3D_K1_SetSkyUniforms` logs a `std3D: sky uniforms` line about once a second, with the uniform locations, focal length, yaw and the number of sky vertices marked since the last line. Remove it once the sky is fixed.
+- Build 2x (temporary): the left half of the sky shows debug colors instead of the texture: red = fract(u), green = fract(v), blue = mip level of the sky texture (0 to 5 maps to 0 to 1). The right half is the normal sky. Remove it once the sky is fixed.
 
 **What changes in the look:** the sky's on-screen scale now follows pixels per revolution in both directions. The original drew it at the horizon distance per pixel instead. Where a level's two values disagree, the sky looks somewhat larger or smaller than before. Looking almost straight up, the texture converges toward a point, as any cylinder-style sky does. Ceiling skies (for example *Canyon Oasis*) were already projected in 3D and are unchanged. The cost is a handful of math instructions on sky pixels only.
 
