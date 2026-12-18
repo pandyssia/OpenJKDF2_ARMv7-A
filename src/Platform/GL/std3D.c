@@ -3923,9 +3923,19 @@ void std3D_DoTex(rdDDrawSurface* tex, rdTri* tri, int tris_left)
 // shader rebuilds each sky pixel's view direction from its canvas position.
 static void std3D_K1_SetSkyUniforms(void)
 {
+    // Added (K1): temporary sky diagnostics (build 2v), about once per second at 60 fps.
+    static int k1SkyLogCount = 0;
+    int k1SkyLog = (k1SkyLogCount++ % 240) == 0;
     if (uniform_k1SkyCam < 0 || !rdCamera_g_pCurCamera || !rdCamera_g_pCurCamera->pCanvas
         || rdCamera_g_pCurCamera->focalLength <= 0.0)
+    {
+        if (k1SkyLog)
+            stdPlatform_Printf("std3D: sky uniforms NOT set: loc cam=%d rot=%d fwd=%d camera=%p canvas=%p focal=%f\n",
+                (int)uniform_k1SkyCam, (int)uniform_k1SkyRot, (int)uniform_k1SkyFwd, (void*)rdCamera_g_pCurCamera,
+                rdCamera_g_pCurCamera ? (void*)rdCamera_g_pCurCamera->pCanvas : NULL,
+                rdCamera_g_pCurCamera ? (double)rdCamera_g_pCurCamera->focalLength : 0.0);
         return;
+    }
     const rdMatrix34* m = &rdCamera_g_camMatrix;
     float fx = m->lvec.x, fy = m->lvec.y;
     float len = sqrtf(fx * fx + fy * fy);
@@ -3942,6 +3952,13 @@ static void std3D_K1_SetSkyUniforms(void)
                            (float)m->uvec.x, (float)m->uvec.y, (float)m->uvec.z };
     if (uniform_k1SkyRot >= 0) glUniformMatrix3fv(uniform_k1SkyRot, 1, GL_FALSE, rot);
     if (uniform_k1SkyFwd >= 0) glUniform2f(uniform_k1SkyFwd, fx, fy);
+    if (k1SkyLog)
+        stdPlatform_Printf("std3D: sky uniforms: loc cam=%d rot=%d fwd=%d half=%d,%d focal=%f yaw=%f fwd=%f,%f lvec=%f,%f,%f skyVerts=%d skyScale=%f\n",
+            (int)uniform_k1SkyCam, (int)uniform_k1SkyRot, (int)uniform_k1SkyFwd,
+            (int)rdCamera_g_pCurCamera->pCanvas->half_screen_width, (int)rdCamera_g_pCurCamera->pCanvas->half_screen_height,
+            (double)rdCamera_g_pCurCamera->focalLength, (double)yaw, (double)fx, (double)fy,
+            (double)m->lvec.x, (double)m->lvec.y, (double)m->lvec.z, rdCache_k1SkyVerts, (double)rdCache_k1SkyScaleLast);
+    rdCache_k1SkyVerts = 0;
 }
 
 void std3D_DrawRenderList()

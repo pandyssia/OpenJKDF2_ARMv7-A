@@ -35,6 +35,10 @@ static int rdCache_totalNormalNGons = 0;
 static int rdCache_totalSolidNGons = 0;
 #endif // RDCACHE_RENDER_NGONS
 
+// Added (K1): sky diagnostics, build 2v (read and reset by std3D_K1_SetSkyUniforms)
+int rdCache_k1SkyVerts = 0;
+float rdCache_k1SkyScaleLast = 0.0f;
+
 int rdCache_Startup()
 {
     return 1;
@@ -897,7 +901,11 @@ int rdCache_SendFaceListToHardware()
                 // pixel from the view direction; a negative light level marks the face
                 // and carries the scale (texels per radian / texture width).
                 if (active_6c->k1SkyScale > 0.0 && actual_width > 0.0)
+                {
                     rdCache_aHWVertices[rdCache_totalVerts].lightLevel = -(active_6c->k1SkyScale / actual_width);
+                    rdCache_k1SkyVerts++; // Added (K1): sky diagnostics, build 2v
+                    rdCache_k1SkyScaleLast = rdCache_aHWVertices[rdCache_totalVerts].lightLevel;
+                }
 #endif
                 red_and_alpha = vertex_r;
                 v45 = active_6c->colormap;
