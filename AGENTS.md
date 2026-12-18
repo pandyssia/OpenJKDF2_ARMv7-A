@@ -28,7 +28,7 @@ This file is for AI agents and new contributors picking up this fork. It covers 
 There's no device in the agent environment. Every build is tested by the owner on the tablet.
 
 1. **Commit and push** to `k1-render-build2b`. Commit subject: `K1 build 2x: <summary>`. The body lists the changes.
-2. **CI:** `.github/workflows/android-armv7.yml` ("Android ARMv7 (Shield Tablet K1)") runs on push. It:
+2. **CI:** `.github/workflows/android-armv7.yml` ("Android ARMv7 (Shield Tablet K1)") runs **on demand only** (`workflow_dispatch`) and on `v*` tag pushes, not on ordinary pushes or PRs. It:
    - validates every shader pair with `glslangValidator` as GLSL ES 3.00, 3.10 and 3.20 (`.github/validate_shaders.sh`);
    - builds via `./build_android_armv7.sh` (NDK r27c, JDK 17);
    - verifies the APK: armeabi-v7a only, no API ≥ 26 libraries, A15 instructions present (`sdiv`/`udiv`, `vfma`);
@@ -36,7 +36,7 @@ There's no device in the agent environment. Every build is tested by the owner o
    - publishes a GitHub Release only on `v*` tag pushes.
 3. **Watching CI:**
    - `gh run list --branch k1-render-build2b --limit 1`, then `timeout 560 gh run watch <id> --exit-status`. Run it in the foreground with a ~600 s tool timeout; a full build takes ~5–9 min.
-   - **A push sometimes doesn't trigger a run.** Start one with `gh workflow run android-armv7.yml --ref k1-render-build2b`.
+   - **A push does not trigger a run.** Start one with `gh workflow run android-armv7.yml --ref k1-render-build2b` after pushing.
    - **Failures can be transient** (Gradle or dependency downloads). Check with `gh run view <id> --log-failed | grep -B2 -A12 "What went wrong"`, then `gh run rerun <id> --failed`.
    - A plain `git push` may print a "repository moved" notice; it's harmless.
 4. **On the device:** the owner installs the APK, plays, and replies with screenshots and/or a logcat file.

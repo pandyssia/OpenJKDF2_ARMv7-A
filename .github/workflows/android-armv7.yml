@@ -1,17 +1,11 @@
 name: Android ARMv7 (Shield Tablet K1)
 
 on:
+  # Added (K1): build only on demand, not on every push or pull request.
+  #   gh workflow run android-armv7.yml --ref <branch>
   push:
-    branches:
-      - master
-      - k1-render-build1
-      - k1-render-build2
-      - k1-render-build2b
     tags:
       - 'v*'        # pushing a tag like v1.0.0 publishes a GitHub Release
-  pull_request:
-    branches:
-      - master
   workflow_dispatch:
 
 permissions:
