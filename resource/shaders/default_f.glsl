@@ -75,8 +75,8 @@ uniform vec3 k1_pal0;         // palette color 0 (what transparent texels hold)
 uniform vec4 k1SkyCam;        // Added (K1): canvas center x, y, 1/focal length, camera yaw (radians)
 uniform mat3 k1SkyRot;        // Added (K1): camera to world rotation (right, forward, up)
 uniform vec2 k1SkyFwd;        // Added (K1): camera forward direction in the horizontal plane
-float k1SkyDbgOn = 0.0;        // Added (K1): build 2x temporary sky debug (left half of the screen)
-vec3 k1SkyDbg = vec3(0.0);
+float k1SkyW = 0.0;            // Added (K1): 0..1 weight of the overhead (polar) sky mapping
+vec4 k1SkySample2 = vec4(0.0); // Added (K1): sky texture sampled with the overhead mapping
 float k1Light;                // Added (K1): f_light, or 1.0 for horizon sky (marked by f_light < 0)
 uniform float k1_hdrLight;    // Added (K1): 1 = HDR scene, vertex color is stored at half scale
 
@@ -301,15 +301,26 @@ void main(void)
         float kU = -f_light;
         float kV = kU * ts.x / ts.y;
         adj_texcoords = f_uv + vec2(-(k1SkyCam.w + yawRel) * kU, -elev * kV);
-        // Added (K1): build 2x temporary debug, shown on the left half of the screen only.
-        // red = fract(u), green = fract(v), blue = mip level of the sky texture (0..5 -> 0..1).
-        vec2 k1dx = dFdx(adj_texcoords * ts), k1dy = dFdy(adj_texcoords * ts);
-        float k1lod = log2(max(max(length(k1dx), length(k1dy)), 1e-6));
-        k1SkyDbgOn = (f_coord.x < k1SkyCam.x) ? 1.0 : 0.0;
-        k1SkyDbg = vec3(fract(adj_texcoords.x), fract(adj_texcoords.y), clamp((k1lod + 1.0) / 6.0, 0.0, 1.0));
+        // Added (K1): overhead sky. The cylinder mapping above pinches every texel
+        // column into one point at the zenith. Above ~40 degrees it is cross-faded
+        // into an azimuthal-equidistant mapping: the angle from straight up becomes a
+        // radius and the yaw an angle on a flat disc, uv = k * (pi/2 - elev) * (cos yaw, sin yaw).
+        // That has no singularity at the pole, and its radial rate k (= kV, texels per
+        // radian) matches the cylinder's vertical rate. Yaw is absolute, so it stays
+        // fixed to the world. Both mappings are sampled here (this branch is uniform
+        // across a sky face, so the derivatives stay valid) and mixed after the fetch.
+        k1SkyW = smoothstep(0.70, 1.22, elev);
+        float k1Yaw = k1SkyCam.w + yawRel;
+        float k1R = 1.5707963 - elev;
+        vec2 k1Uv2 = f_uv + (kV * 1.2 * k1R) * vec2(cos(k1Yaw), sin(k1Yaw));
+        k1SkySample2 = texture(tex, k1Uv2);
+        if (k1SkyW > 0.5 && tex_mode != TEX_MODE_K1_RGBA)
+            adj_texcoords = k1Uv2; // paletted modes can't blend indices: switch at the midpoint instead
     }
 
     vec4 sampled = texture(tex, adj_texcoords);
+    if (k1SkyW > 0.0 && tex_mode == TEX_MODE_K1_RGBA)
+        sampled = mix(sampled, k1SkySample2, k1SkyW); // Added (K1): overhead sky cross-fade
     vec4 sampledEmiss = texture(texEmiss, adj_texcoords);
     vec4 sampled_color = vec4(1.0, 1.0, 1.0, 1.0);
     vec4 vertex_color = f_color;
@@ -500,7 +511,6 @@ if (saberRgbEnabled != 0)
 #endif
 
     fragColor = main_color + effectAdd_color;// + color_add;
-    if (k1SkyDbgOn > 0.5) fragColor = vec4(k1SkyDbg, 1.0); // Added (K1): build 2x temporary
 
     color_add.a = orig_alpha;
 
