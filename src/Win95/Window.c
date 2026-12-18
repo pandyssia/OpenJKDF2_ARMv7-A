@@ -9,6 +9,7 @@
 #include "Gui/jkGUI.h"
 #include "Gui/jkGUIRend.h"
 #include "Win95/stdDisplay.h"
+#include "Win95/stdSound.h"
 #include "World/jkPlayer.h"
 #include "Platform/stdControl.h"
 #include "stdPlatform.h"
@@ -67,6 +68,19 @@
 
 extern int Window_xPos, Window_yPos;
 #endif // SDL2_RENDER
+
+#ifdef TARGET_ANDROID
+// Added (K1): pause OpenAL sound effects while the app is in the background.
+static bool SDLCALL Window_K1_AppEventWatch(void* userdata, SDL_Event* event)
+{
+    (void)userdata;
+    if (event->type == SDL_EVENT_WILL_ENTER_BACKGROUND)
+        stdSound_K1_SetBackground(1);
+    else if (event->type == SDL_EVENT_DID_ENTER_FOREGROUND)
+        stdSound_K1_SetBackground(0);
+    return true;
+}
+#endif
 
 int Window_xSize = WINDOW_DEFAULT_WIDTH;
 int Window_ySize = WINDOW_DEFAULT_HEIGHT;
@@ -1802,6 +1816,12 @@ int Window_Main_Linux(int argc, char** argv)
 #endif
 
     SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_JOYSTICK | SDL_INIT_GAMEPAD);
+#ifdef TARGET_ANDROID
+    // Added (K1): the game thread blocks in SDL while the app is in the background,
+    // so background/foreground must be handled in a watch (called synchronously on
+    // the UI thread), not in the event loop, or sound effects keep playing over the launcher.
+    SDL_AddEventWatch(Window_K1_AppEventWatch, NULL);
+#endif
 
     
     if ((SDL_GetHintBoolean("SteamClientLaunch", 0) || SDL_GetHintBoolean("SteamOS", 0) || SDL_GetHintBoolean("SteamDeck", 0)) && SDL_GetHintBoolean("SteamGamepadUI", 0)) {

@@ -127,6 +127,24 @@ int stdSound_GetNativeOutputRate()
 
 ALCdevice *device;
 ALCcontext *context;
+#ifdef TARGET_ANDROID
+// Added (K1): OpenAL Soft keeps its own output thread running after the app goes
+// to the background (SDL only pauses SDL's own audio devices, i.e. the music).
+// ALC_SOFT_pause_device stops the sound effects and ambience too. Called from
+// SDL's app-event watch, which runs on the Android UI thread.
+typedef void (ALC_APIENTRY *k1_PFNALCDEVICEPAUSESOFT)(ALCdevice* device);
+typedef void (ALC_APIENTRY *k1_PFNALCDEVICERESUMESOFT)(ALCdevice* device);
+void stdSound_K1_SetBackground(int bBackground)
+{
+    if (!device) return;
+    if (!alcIsExtensionPresent(device, "ALC_SOFT_pause_device")) return;
+    k1_PFNALCDEVICEPAUSESOFT pPause = (k1_PFNALCDEVICEPAUSESOFT)alcGetProcAddress(device, "alcDevicePauseSOFT");
+    k1_PFNALCDEVICERESUMESOFT pResume = (k1_PFNALCDEVICERESUMESOFT)alcGetProcAddress(device, "alcDeviceResumeSOFT");
+    if (bBackground && pPause) pPause(device);
+    else if (!bBackground && pResume) pResume(device);
+}
+#endif
+
 static ALfloat stdSound_listenerPos[3] = {0.0f, 0.0f , 0.0f};
 static ALfloat stdSound_listenerOri[6] = { 0.0f, 0.0f, 1.0f, 0.0f, 1.0f, 0.0f };
 

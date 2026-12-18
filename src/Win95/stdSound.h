@@ -216,6 +216,8 @@ void stdSound_3DBufferRelease(stdSound_3dBuffer_t* p3DBuffer);
 #ifdef TARGET_ANDROID
 // Added: the output's native sample rate (AudioManager PROPERTY_OUTPUT_SAMPLE_RATE).
 int stdSound_GetNativeOutputRate();
+// Added (K1): pause/resume OpenAL output when the app goes to the background.
+void stdSound_K1_SetBackground(int bBackground);
 #endif
 
 #endif // _STDSOUND_H

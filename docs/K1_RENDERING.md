@@ -217,3 +217,7 @@ With *Show performance timings* on, five lines appear on screen and in `adb logc
 - The tag list shows the active options, e.g. `1pass 10bit dither glow8 filt msaa4 a2c af16`.
 
 Each value is the average milliseconds per frame over the last second. The zones are nested, and each reports its own time excluding nested zones, so the CPU numbers add up to the frame time.
+
+## Background audio (build 2w)
+
+SDL pauses its own audio devices (the music) when the app goes to the background, and blocks the game thread, but OpenAL Soft keeps its own output thread running, so sound effects and ambience kept playing over the launcher. `Window_K1_AppEventWatch` (an SDL event watch, called synchronously on the Android UI thread) calls `alcDevicePauseSOFT` on `SDL_EVENT_WILL_ENTER_BACKGROUND` and `alcDeviceResumeSOFT` on `SDL_EVENT_DID_ENTER_FOREGROUND` (`stdSound_K1_SetBackground`). It must be a watch, not a case in the event loop, because the event loop does not run while the app is in the background.
