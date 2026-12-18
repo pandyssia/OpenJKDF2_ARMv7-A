@@ -62,13 +62,20 @@ android {
     }
     compileSdkVersion 34
     defaultConfig {
-        minSdkVersion 19
+        // Added (K1): Android 7.0 (API 24) is the minimum the native libs are built for;
+        // 19 let the APK install on devices where it then failed to load.
+        minSdkVersion 24
         targetSdkVersion 34
+        // Added (K1): package armeabi-v7a only (the abiFilters under ndkBuild below do not
+        // restrict packaging).
+        ndk {
+            abiFilters 'armeabi-v7a'
+        }
         versionCode gitCommitCount
         versionName "${engineVersion}-${abiLabel}.${gitCommitCount}+${gitShortSha}"
         externalNativeBuild {
             ndkBuild {
-                arguments "APP_PLATFORM=android-19"
+                arguments "APP_PLATFORM=android-24"
                 abiFilters 'armeabi-v7a', 'arm64-v8a', 'x86', 'x86_64'
             }
             // cmake {

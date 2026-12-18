@@ -211,7 +211,7 @@ Targets 32-bit ARM (`armeabi-v7a`, NEON) at Android 7.0 / API 24, e.g. the NVIDI
 
 **Building locally** needs the Android NDK (r27 tested), the Android SDK, JDK 17, CMake, Python 3 with `cogapp`, and a **full** (not shallow) git clone:
 ```
-git clone --recursive https://github.com/dleer/OpenJKDF2_ARMv7-A.git
+git clone --recursive https://github.com/pandyssia/OpenJKDF2_ARMv7-A.git
 cd OpenJKDF2_ARMv7-A
 
 export ANDROID_NDK_HOME=/path/to/android-ndk-r27c

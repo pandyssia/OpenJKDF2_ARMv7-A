@@ -101,8 +101,18 @@ jobs:
           NM="${{ steps.ndk.outputs.ndk-path }}/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm"
           echo "libmain.so symbols: dynamic=$("$NM" -D --defined-only apk_check/lib/armeabi-v7a/libmain.so | wc -l) static=$("$NM" --defined-only apk_check/lib/armeabi-v7a/libmain.so 2>/dev/null | wc -l)"
           # Fail if any 64-bit-only or API>=26-only library slipped in
-          ! unzip -l "$APK" | grep -q "lib/arm64-v8a/"
-          ! "$READELF" -d apk_check/lib/armeabi-v7a/*.so | grep -q "libnativewindow.so"
+          # (a bare `! cmd | grep` is exempt from `set -e`, so test explicitly)
+          if unzip -l "$APK" | grep -E "lib/(arm64-v8a|x86|x86_64)/"; then
+            echo "::error::APK contains a non-armeabi-v7a native library"; exit 1
+          fi
+          if "$READELF" -d apk_check/lib/armeabi-v7a/*.so | grep "libnativewindow.so"; then
+            echo "::error::APK links libnativewindow.so (Android 8.0+ only)"; exit 1
+          fi
+          MINSDK=$("$AAPT" dump badging "$APK" | sed -n "s/^sdkVersion:'\([0-9]*\)'.*/\1/p")
+          echo "minSdkVersion=$MINSDK"
+          if [ "${MINSDK:-0}" -ne 24 ]; then
+            echo "::error::minSdkVersion is $MINSDK, expected 24"; exit 1
+          fi
 
       - name: Upload APK
         uses: actions/upload-artifact@v4

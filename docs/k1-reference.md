@@ -151,7 +151,7 @@ Cycle counts assume 2218.5 MHz, the clock sampled during these tests (`estimate`
 | Atomic increments, 4 threads, one shared 64-byte line vs one line each | 133 vs 15 ns per op (**8.9x**). 2 threads: 52 vs 15. Plain stores: 3.7 vs 3.3 |
 | NEON vs scalar VFP build (same C, clang -O2 -ffast-math) | 3–5x faster on float loops |
 | `-mfpu=neon-vfpv4` vs `-mfpu=neon` | 14–29% faster (vec4 x mat4: 15.3 → 10.8 cycles per vector). Only this flag produced `vfma`; NEON builds used `vmul` + `vadd`, never `vmla`. FMA changed results by at most 2.4e-7 |
-| Hardware integer divide | 123 → 16 cycles per divide (7.7x). It comes from `-mcpu=cortex-a15`; `-mfpu=neon-vfpv4` alone still calls `__aeabi_idiv` |
+| Hardware integer divide | 123 → 16 cycles per divide (7.7x). It comes from `-mcpu=cortex-a15` or `-march=armv7ve` (the shipped build uses the latter); `-mfpu=neon-vfpv4` alone still calls `__aeabi_idiv` |
 | Thread scaling, L1-resident compute | 1 → 4 threads: 3.99x. 5 or 6 threads: no gain |
 | Frame loop (1 thread, 60 Hz, fixed work) | 2 / 8 / 14 ms of work took 3.5 / 13.0 / 23.8 ms, at mostly 1224 / 1326 / 1224–1530 MHz. Over budget: 0 / 0 / 600 of 600 frames. Periodic work still runs at about 55–65% of the 2218.5 MHz continuous-load speed |
 

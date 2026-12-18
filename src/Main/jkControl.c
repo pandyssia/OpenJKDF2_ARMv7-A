@@ -84,7 +84,8 @@ int jkControl_HandleHudKeys(SithThing *player, flex_t b)
 #ifdef QOL_IMPROVEMENTS
             // Added: quickload key (reloads quicksave.jks in singleplayer, including on death)
             sithControl_GetKey(INPUT_FUNC_GAMELOAD, &v15);
-            if (v15 && sithThing_MotsTick(0xe, 0, 2.0))
+            // Added (K1): single player only; restoring a save on a multiplayer host would reload the world
+            if (v15 && !sithNet_isMulti && sithThing_MotsTick(0xe, 0, 2.0))
             {
                 if (sithGamesave_Restore("quicksave.jks", 0, 0))
                 {

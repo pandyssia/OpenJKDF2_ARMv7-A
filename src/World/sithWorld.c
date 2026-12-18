@@ -28,6 +28,7 @@
 #include "General/util.h"
 #include "Gameplay/sithPlayer.h"
 #include "Platform/std3D.h"
+#include "Main/jkHudWheel.h" // Added (K1)
 #include "Dw/dwLaser.h"
 #include "jk.h"
 
@@ -855,6 +856,7 @@ void sithWorld_Free()
 {
     if ( sithWorld_bLoaded )
     {
+        jkHudWheel_OnWorldFree(); // Added (K1): close the weapon wheel, drop cached model pointers
         sithWorld_FreeEntry(sithWorld_g_pCurrentWorld);
         sithWorld_g_pCurrentWorld = 0;
         sithWorld_bLoaded = 0;

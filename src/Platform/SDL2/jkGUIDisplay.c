@@ -126,9 +126,9 @@ static jkGuiElement jkGuiDisplay_aElementsAdvanced[27] = {
     // 16: Added (K1): MSAA alpha to coverage, anisotropic filtering, MSAA
     { ELEMENT_CHECKBOX,    0,            0, "GUIEXT_EN_ALPHA_TO_COVERAGE",  0, {330, 175, 300, 34}, 1, 0, "GUIEXT_EN_ALPHA_TO_COVERAGE_HINT", 0, 0, 0, {0}, 0},
     { ELEMENT_TEXT,        0,            0, NULL,                           2, {340, 212, 290, 20}, 1, 0, NULL,                               0, 0, 0, {0}, 0},
-    { ELEMENT_SLIDER,      0,            0, (const char*)4,                 0, {330, 232, 290, 30}, 1, 0, "GUIEXT_ANISOTROPY_HINT", jkGuiDisplay_AnisotropyDraw, 0, slider_images, {0}, 0},
+    { ELEMENT_SLIDER,      0,            0, (const char*)4,                 0, {330, 232, 300, 30}, 1, 0, "GUIEXT_ANISOTROPY_HINT", jkGuiDisplay_AnisotropyDraw, 0, slider_images, {0}, 0},
     { ELEMENT_TEXT,        0,            0, NULL,                           2, {340, 265, 290, 20}, 1, 0, NULL,                               0, 0, 0, {0}, 0},
-    { ELEMENT_SLIDER,      0,            0, (const char*)2,                 0, {330, 285, 290, 30}, 1, 0, "GUIEXT_MSAA_HINT",       jkGuiDisplay_MsaaDraw,       0, slider_images, {0}, 0},
+    { ELEMENT_SLIDER,      0,            0, (const char*)2,                 0, {330, 285, 300, 30}, 1, 0, "GUIEXT_MSAA_HINT",       jkGuiDisplay_MsaaDraw,       0, slider_images, {0}, 0},
     // 21
     { ELEMENT_CHECKBOX,    0,            0, "GUIEXT_EN_GL_NO_ERROR",        0, {330, 320, 300, 34}, 1, 0, "GUIEXT_EN_GL_NO_ERROR_HINT",       0, 0, 0, {0}, 0},
     // 22
@@ -388,7 +388,12 @@ continue_menu:
     v0 = jkGuiRend_DisplayAndReturnClicked(&jkGuiDisplay_menu);
     if (v0 == GUI_ADVANCED)
     {
+        // Added (K1): Advanced clears the SSAO global when MSAA is chosen. Mirror that in the
+        // Display page's checkbox, or pressing OK here would tick SSAO back on and drop MSAA.
+        int k1SsaoBefore = jkPlayer_enableSSAO;
         jkGuiDisplay_ShowAdvanced();
+        if (k1SsaoBefore && !jkPlayer_enableSSAO)
+            jkGuiDisplay_aElements[22].selectedTextEntry = 0;
         goto continue_menu;
     }
     else if ( v0 != -1 )

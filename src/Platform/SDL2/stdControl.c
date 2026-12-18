@@ -1119,17 +1119,19 @@ void stdControl_ReadControls()
     }
 #endif
 
-    // Added (K1): Back taps reach the map binding as a short KEY_JOY1_B5 press
+    // Added: fold the on-screen touch pad in before the mouse read -- it feeds
+    // look deltas into the same Window_lastXRel/YRel that ReadMouse consumes.
+    jkTouchControls_ReadControls();
+
+    // Added (K1): Back taps reach the map binding as a short KEY_JOY1_B5 press.
+    // Applied after the touch pad is read: the pad reports its own Back-map button on
+    // KEY_JOY1_B5 every frame (including 0), which would otherwise erase the pulse.
     {
         extern int Window_K1_BackMapKey(void);
         int backKey = Window_K1_BackMapKey();
         if (backKey >= 0)
             stdControl_UpdateKeyState(KEY_JOY1_B5, backKey, stdControl_curReadTime);
     }
-
-    // Added: fold the on-screen touch pad in before the mouse read -- it feeds
-    // look deltas into the same Window_lastXRel/YRel that ReadMouse consumes.
-    jkTouchControls_ReadControls();
 
     stdControl_ReadMouse();
     stdControl_lastReadTime = stdControl_curReadTime;

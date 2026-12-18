@@ -401,7 +401,13 @@ static void std3D_K1_EndFrameTiming(void)
 {
     std3D_K1_EndQuery();
     if (!std3D_K1_TimingWanted()) {
-        if (std3D_k1_periodStartNs) std3D_K1_ResetTimingState();
+        if (std3D_k1_periodStartNs) {
+            // Added (K1): timing switched off with the context still alive; free the queries
+            // (ResetTimingState only forgets them, which is right for a lost context).
+            if (std3D_k1_bQueriesCreated)
+                glDeleteQueries(K1_TIMER_SLOTS * K1_TQ_COUNT, &std3D_k1_aQueries[0][0]);
+            std3D_K1_ResetTimingState();
+        }
         return;
     }
 
@@ -740,6 +746,11 @@ void std3D_deleteIntermediateFbo(std3DIntermediateFbo* pFbo)
     glDeleteFramebuffers(1, &pFbo->fbo);
     glDeleteTextures(1, &pFbo->tex);
     glDeleteRenderbuffers(1, &pFbo->rbo);
+    // Added (K1): forget the names. A later delete of the same struct (bloom buffers are only
+    // refilled when bloom is on) would otherwise delete names the driver has since reused.
+    pFbo->fbo = 0;
+    pFbo->tex = 0;
+    pFbo->rbo = 0;
 }
 
 // ---- Added (K1): MSAA scene buffers ----------------------------------------

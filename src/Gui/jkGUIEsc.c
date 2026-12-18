@@ -456,8 +456,12 @@ static int jkGuiEsc_K1_ShowCheats(void)
             case K1CHEAT_BTN_LEVELLIST:
             case K1CHEAT_BTN_PLAYLEVEL:
             {
+                // Added (K1): check the row before looking up its id (GetIndex does no bounds check)
+                if (!jkEpisode_mLoad.paEntries || e[K1CHEAT_E_LEVELLIST].selectedTextEntry < 0
+                    || e[K1CHEAT_E_LEVELLIST].selectedTextEntry >= (int)levels.total)
+                    break;
                 int levelNum = (int)jkGuiRend_GetId(&levels, e[K1CHEAT_E_LEVELLIST].selectedTextEntry);
-                if (!jkEpisode_mLoad.paEntries || e[K1CHEAT_E_LEVELLIST].selectedTextEntry < 0)
+                if (levelNum <= 0)
                     break;
                 if (!jkGuiDialog_YesNoDialog(u"Level select", u"Leave this level and start the selected one?"))
                     break;

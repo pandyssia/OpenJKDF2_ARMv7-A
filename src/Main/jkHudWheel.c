@@ -622,6 +622,19 @@ static void jkHudWheel_ScanWorldPickups(SithWorld* pWorld)
     }
 }
 
+// Added (K1): called from sithWorld_Free(). A level change frees the models the open wheel's
+// entries and the pickup cache point into, and a new world can be allocated at the same
+// address, so the pointer comparison in BuildPickupMap alone cannot detect it.
+void jkHudWheel_OnWorldFree(void)
+{
+    if (jkHudWheel_openWheel >= 0)
+        jkHudWheel_Close(0);
+    jkHudWheel_pPickupWorld = NULL;
+    jkHudWheel_pPickupStatic = NULL;
+    memset(jkHudWheel_aPickupModels, 0, sizeof(jkHudWheel_aPickupModels));
+    memset(jkHudWheel_aPickupNames, 0, sizeof(jkHudWheel_aPickupNames));
+}
+
 static void jkHudWheel_BuildPickupMap(void)
 {
     if (jkHudWheel_pPickupWorld == sithWorld_g_pCurrentWorld && jkHudWheel_pPickupStatic == sithWorld_g_pStaticWorld)
@@ -1039,5 +1052,6 @@ int jkHudWheel_IsOpen(void) { return 0; }
 void jkHudWheel_Draw(stdFont* pFont) {}
 void jkHudWheel_DrawModels(void) {}
 void jkHudWheel_DrawModelsPass(void) {}
+void jkHudWheel_OnWorldFree(void) {}
 
 #endif

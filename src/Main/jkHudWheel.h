@@ -34,4 +34,8 @@ void jkHudWheel_DrawModelsPass(void);
 // Draw the open wheel (GPU HUD pass).
 void jkHudWheel_Draw(stdFont* pFont);
 
+// The current world is about to be freed: close an open wheel without applying it and
+// drop cached pointers into the world's models (they would dangle after a level change).
+void jkHudWheel_OnWorldFree(void);
+
 #endif // _JKHUDWHEEL_H

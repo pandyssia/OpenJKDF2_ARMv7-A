@@ -74,7 +74,7 @@ RULES = [
      "FP64 runs at about 12 GFLOPS (1/24 of FP32). Keep it out of hot shader code."),
     ("K1-CPU-001", r"-mfpu=neon(?![-\w])", BUILD, "measured", "notice",
      "-mfpu=neon means VFPv3. On the tablet, -mfpu=neon-vfpv4 was 14-29% faster on float kernels. Pair it with "
-     "-mcpu=cortex-a15 (hardware divide, 7.7x). That code faults on devices without VFPv4 or IDIV, so keep it in a "
+     "-march=armv7ve or -mcpu=cortex-a15 (hardware divide, 7.7x). That code faults on devices without VFPv4 or IDIV, so keep it in a "
      "K1 variant. Check the disassembly for vfma and sdiv before claiming a gain."),
     ("K1-CPU-002", r"\b(sched|pthread)_setaffinity(_np)?\s*\(", C_CPP, "source-cited", "notice",
      "Affinity can help scheduling but breaks load balancing. Core hotplug behavior on this image is unverified. "

@@ -168,7 +168,7 @@ Apply the sections that match the diff. Each item needs human or device judgment
 - Prefer vsync enabled.
 
 ### Build
-- Target `armeabi-v7a` with `-mcpu=cortex-a15 -mfloat-abi=softfp` (`knowledge`). For a K1-only build add `-mfpu=neon-vfpv4`. The two flags do different jobs: `-mfpu=neon-vfpv4` gives `vfma` (14 to 29% faster on float kernels) and `-mcpu=cortex-a15` gives `sdiv` (7.7x on integer divide). Either alone leaves the other benefit out. That code faults on devices without VFPv4 or IDIV, so keep it in a K1 variant or select the library at runtime. Check the disassembly for `vfma` and `sdiv` before claiming a benefit.
+- Target `armeabi-v7a` with `-mcpu=cortex-a15 -mfloat-abi=softfp` (`knowledge`). For a K1-only build add `-mfpu=neon-vfpv4`. The two flags do different jobs: `-mfpu=neon-vfpv4` gives `vfma` (14 to 29% faster on float kernels) and `-mcpu=cortex-a15` gives `sdiv` (7.7x on integer divide); `-march=armv7ve` gives it too, and is what the shipped build uses (`-march=armv7ve -mfpu=neon-vfpv4 -mtune=cortex-a15`). Either alone leaves the other benefit out. That code faults on devices without VFPv4 or IDIV, so keep it in a K1 variant or select the library at runtime. Check the disassembly for `vfma` and `sdiv` before claiming a benefit.
 - NEON is optional on the A15 and confirmed on the K1 series. Detect it at runtime (NDK `cpufeatures` or `/proc/cpuinfo`) and keep a scalar fallback. NEON was 3 to 5x faster than scalar VFP on float loops.
 - To help auto-vectorization, use `__restrict` and trip counts that are multiples of four or eight; read the compiler's vectorization report.
 

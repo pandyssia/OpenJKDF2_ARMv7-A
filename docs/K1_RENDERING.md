@@ -111,13 +111,13 @@ Baseline with filtering on, no MSAA: about 14.3 ms per frame (70 fps, vsync off)
 - **GPU:** scene 8.5, post 3.3, UI 1.2 ms.
 - **CPU:** logic 1.4–3, 3D 3.5–4 (of which render-list submission 2–2.7), weapon 1.4–1.8, presentation ~2.4, composite 1–2 ms. Part of the composite and swap time is waiting on the GPU or display, not work.
 
-Next targets are render-list submission, the weapon draw, and presentation. Bloom and SSAO are still the original, expensive implementations; cheaper K1-oriented versions are planned (below).
+Next targets are render-list submission, the weapon draw, and presentation. SSAO is still the original, expensive implementation; bloom now has a cheaper K1 version (see below).
 
 ## HDR lighting and bloom (build 2o, first stage)
 
 *Implemented:* with *HDR lighting* on (Advanced, needs the single-pass combine, default on), the scene color buffer is R11G11B10F instead of RGBA8/RGB10_A2, so additive effects (saber, bolts, explosions, glows) add up past 1.0 instead of clipping. The combine sums scene and glow in linear light, adds bloom, then applies a highlight-only shoulder (identity below 0.8 of full brightness, applied to the brightest channel so hue and saturation are kept) before gamma and dither. If the driver can't render to R11G11B10F, the buffer falls back to RGBA8 and HDR switches itself off (logged). The multiplayer character preview keeps the old format because it needs scene alpha.
 
-*Bloom* (*Enable Bloom* on the Display page) now runs inside the single-pass combine whenever SSAO is off: a prefilter to half resolution (all of the glow, plus the part of the scene above 0.9 with a soft knee), a dual-filter downsample chain to 1/32 resolution and an additive upsample back, all in R11G11B10F (RGBA16F fallback). About 13 bilinear fetches per output pixel at half resolution and below, replacing the original full-resolution 48-tap blurs and five full-screen blends. With SSAO on, the original composite and bloom are still used.
+*Bloom* (*Enable Bloom* on the Display page) now runs inside the single-pass combine whenever SSAO is off: a prefilter to half resolution (all of the glow, plus the part of the scene above 0.8 with a soft knee (0.3)), a dual-filter downsample chain to 1/32 resolution and an additive upsample back, all in R11G11B10F (RGBA16F fallback). About 13 bilinear fetches per output pixel at half resolution and below, replacing the original full-resolution 48-tap blurs and five full-screen blends. With SSAO on, the original composite and bloom are still used.
 
 *Measured (build 2o, 1920×1200, first area):* R11G11B10F scene cost the same as RGB10_A2 (GPU scene 7.8 vs 7.8 ms, and 10.3 vs 10.5 in a heavier view), so HDR range is free on the K1. The first bloom version cost ~5.4 ms of post (7.8–8.4 vs 2.4–3.3 ms without), and the FP16 glow buffer it needs added ~0.9 ms of scene time. Build 2p cuts both: glow in R11G11B10F when HDR is on (half the bytes of FP16), the prefilter reads the full-resolution scene once per output pixel instead of four times, and the upsample writes separate textures instead of float-blending in place. The profiler now shows bloom separately (`post X(bl Y)`).
 
@@ -141,9 +141,9 @@ Next targets are render-list submission, the weapon draw, and presentation. Bloo
 
 The sky uses the engine's original rendering: horizon and ceiling sky faces keep the screen-space mapping from `sithRenderSky.c`, drawn by the unchanged shader path. A per-pixel, world-fixed sky (builds 2u to 2ab: `k1SkyScale`, `k1SkyCam`/`k1SkyRot`, polar overhead mapping, ceiling-face handling) was tried and removed in build 2ac because horizon and ceiling sky faces use different mappings and met along a visible seam. See the git history of builds 2u to 2ab if it is picked up again; the level survey showed 9 levels mix both face kinds (01 Nar Shaddaa, 04 Escape house, 10 Cargo, 15 Maw, 18 Ascend, boss 15, CTF c1 to c3), and 7 levels have a ceiling-only sky that is a real plane at a fixed height.
 
-## Planned: HDR lighting and bloom (design notes)
+## HDR lighting and bloom: original design notes (implemented in builds 2o to 2t)
 
-The current bloom blurs the 16-bit float glow buffer at full resolution with 48 taps per pixel, then blurs three smaller levels the same way and adds all five layers back with five blended full-screen passes. That is roughly 100 million texture reads and well over 100 MB of memory traffic per 1080p frame, which the K1's shared 14.9 GB/s bus can't afford. It will be replaced by HDR lighting with a cheap bloom.
+The original bloom blurred the 16-bit float glow buffer at full resolution with 48 taps per pixel, then blurs three smaller levels the same way and adds all five layers back with five blended full-screen passes. That is roughly 100 million texture reads and well over 100 MB of memory traffic per 1080p frame, which the K1's shared 14.9 GB/s bus can't afford. It will be replaced by HDR lighting with a cheap bloom.
 
 **Scene format: R11G11B10F (chosen).** A packed 32-bit float format, the desktop equivalent of the Xbox 360's FP10: real HDR range at the same bandwidth as RGBA8/RGB10A2, renderable and blendable since G80, and on NVIDIA hardware 32-bit formats normally render and blend at full rate (64-bit FP16 at half rate). The scene doesn't need alpha (the composite already ignores it). Overlapping additive effects (saber, bolts, explosions, Force lightning) blend exactly, with no clipping. To confirm on the device first: the scene pass timed with RGB10A2 vs R11G11B10F, with and without MSAA.
 
@@ -155,7 +155,7 @@ The current bloom blurs the 16-bit float glow buffer at full resolution with 48 
 - **Tone curve on highlights only:** identity up to about 80% brightness, so normal scenes keep the original look; above that a smooth shoulder that keeps hue. Applied in the single-pass combine (R11G11B10F) or in the scene shader (fallback).
 - **Bloom from what is actually bright:** a bright-pass while downsampling to half resolution, then a dual-filter (Kawase) ladder: about 4–5 taps per pixel down, 8 up, using `textureGather` where it saves fetches; stored in R11G11B10F; added inside the single-pass combine (no separate full-screen passes).
 - **Auto exposure (optional, off by default):** a small compute pass (ES 3.1) averages luminance from the smallest bloom level into a 1×1 texture that the combine reads, so the CPU never waits on the GPU. It adapts over about a second (faster toward brighter), and its range is clamped so it can't override the game's intended lighting.
-- **Settings:** HDR lighting on/off (off = the original clipped look), Bloom off/low/medium/high, Auto exposure on/off.
+- **Settings:** HDR lighting on/off (off = the original clipped look), Bloom strength (five steps, Subtle to Intense), Auto exposure on/off (not implemented yet).
 - **Expected cost:** about 1.5–2.5 ms at 1080p with everything on, against well over 10 ms for the current bloom.
 - **Checks:** profiler zones for bloom and exposure; the same screenshots (dark corridor, bright exterior, saber close-up, explosion) with HDR on and off, to confirm normal-brightness scenes are unchanged; log whether the driver exposes framebuffer fetch (it would allow blending in HDR into a compact format).
 

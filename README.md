@@ -2,7 +2,7 @@
 
 ![MacOS Screenshot](docs/images/screenshot.png)
 
-## [Latest ARMv7 Releases](https://github.com/dleer/OpenJKDF2_ARMv7-A/releases) | [Report a bug in this fork](https://github.com/dleer/OpenJKDF2_ARMv7-A/issues) | [Upstream OpenJKDF2](https://github.com/shinyquagsire23/OpenJKDF2)
+## [Latest ARMv7 Releases](https://github.com/pandyssia/OpenJKDF2_ARMv7-A/releases) | [Report a bug in this fork](https://github.com/pandyssia/OpenJKDF2_ARMv7-A/issues) | [Upstream OpenJKDF2](https://github.com/shinyquagsire23/OpenJKDF2)
 
 > **About this fork.** This is a fork of [shinyquagsire23/OpenJKDF2](https://github.com/shinyquagsire23/OpenJKDF2) that adds a **32-bit ARMv7-A (`armeabi-v7a`) Android build for Android 7.0+ (API 24)**, developed and tested on the **NVIDIA Shield Tablet K1** (Tegra K1) with the original **NVIDIA Shield Controller**. Upstream's Android build is 64-bit only and needs Android 12. This fork builds **only** that Android ARMv7 configuration; the engine itself and its progress (below) follow upstream, so engine bugs that also happen on upstream's platforms are best reported there.
 >
@@ -10,7 +10,7 @@
 
 ## Android ARMv7 (Shield Tablet K1)
 
-**Install.** Download `OpenJKDF2-<version>-armeabi-v7a.apk` from the [Releases page](https://github.com/dleer/OpenJKDF2_ARMv7-A/releases) and install it, either on the tablet (allow installs from unknown sources) or with `adb install -r <apk>`.
+**Install.** Download `OpenJKDF2-<version>-armeabi-v7a.apk` from the [Releases page](https://github.com/pandyssia/OpenJKDF2_ARMv7-A/releases) and install it, either on the tablet (allow installs from unknown sources) or with `adb install -r <apk>`.
 
 **Game data.** A licensed copy of Jedi Knight: Dark Forces II is required (see below). The game reads its data from
 `/sdcard/Android/data/org.openjkdf2.app/files/jk1/` (the same layout as the directory tree further down: `episode/`, `resource/`, `MUSIC/`, `player/`). From a PC:
@@ -36,13 +36,15 @@ Launch the app once first so Android creates the `files/` folder.
 | Back (Shield back arrow, Xbox View) | Map; hold for the pause menu |
 | Start (Shield ▶, Xbox Menu) | Pause menu |
 
-**Wheels:** hold Y or X for about a quarter of a second to open the weapon or Force power wheel. The game slows to quarter speed (single player), the left stick picks a slot, and releasing the button selects it. Weapons are shown as their 3D pickup models, turned to a side view (the selected one spins); Force powers use their HUD icons. Slots have no borders; the selected one has a warm background. A quick tap still does the button's normal job, on release. Items work as in the original game (d-pad up/down to choose, RB to use).
+**Wheels:** hold Y for about a quarter of a second to open the weapon wheel, or X to open the Force power wheel. The game slows to quarter speed (single player), the left stick picks a slot, and releasing the button selects it. Weapons are shown as their 3D pickup models, turned to a side view (the selected one spins); Force powers use their HUD icons. Slots have no borders; the selected one has a warm background. A quick tap still does the button's normal job, on release. Items work as in the original game (d-pad up/down to choose, RB to use).
 
 The layout only uses buttons the original Shield Controller has (the NVIDIA/Home button stays with Android). Bindings saved by an older build are kept: use *Setup → Controls → Joystick → Restore defaults* to switch to this layout. In menus, Back and B go back.
 
 In menus, the d-pad or left stick moves between controls and adjusts a highlighted slider (hold to repeat; A on a slider does nothing, so it can't close the page by accident); the on-screen keyboard only opens when you press A on a text box (or tap it), and B closes it. The highlighted slider has a gold outline. Options that currently have no effect (for example *MSAA alpha to coverage* while MSAA is off) are shown dimmed and can't be selected. If a controller is detected but does nothing, capture `adb logcat` while pressing buttons and open an issue — lines tagged `OpenJKDF2Input` and `SDL Gamepad` show how the controller was recognised.
 
 **Updating.** Every release is signed with the same key and carries an increasing version code, so a new APK installs over the old one and keeps your game data and saves. **Do not uninstall to update:** uninstalling deletes `Android/data/org.openjkdf2.app`, including your game data and saves (back it up with `adb pull /sdcard/Android/data/org.openjkdf2.app/files` first if you must). The installed version is shown in *Settings → Apps → OpenJKDF2* as `<engine version>-armv7.<build number>+<commit>`.
+
+**Quick save and load.** On a keyboard, F9 quick-saves and F10 quick-loads (single player). The pad has no default binding for them.
 
 **Cheats and level select.** In single player, the pause menu has a *Cheats* page: toggles for invincibility, disabling enemy AI, flying, no clipping, unlimited ammo and Force, one-hit kills, slow motion and fullbright, buttons for all weapons, all items, full health, full Force, revealing the map, Force level-up and light/dark side mastery (DF2 only), and a list of the episode's levels to jump to (or skip to the next level). They use the same code as the typed cheat codes.
 
@@ -52,7 +54,7 @@ In menus, the d-pad or left stick moves between controls and adjusts a highlight
 
 **Working on this fork (agents and contributors).** Goals, the owner's requirements, the build and test loop, a code map and lessons learned: see [AGENTS.md](AGENTS.md).
 
-**Rendering options** (*Setup → Display → Advanced*, all off by default):
+**Rendering options** (*Setup → Display → Advanced*; most are off by default, the exceptions are noted):
 - *Single-pass combine*: composites the scene in one pass instead of several. Same image, less memory traffic. Used when bloom and SSAO are off.
 - *10-bit scene color*: stores the scene as RGB10_A2 (still 32 bits per pixel) to reduce banding when gamma is raised. Translucent surfaces look slightly brighter in this mode, because the scene's alpha can't be kept at 2 bits.
 - *Dither final image*: adds a fine ordered dither after gamma. Needs single-pass combine.
@@ -92,7 +94,7 @@ Support for playing the original soundtrack from Ogg Vorbis files is primarily s
 
 | Configuration | Renderer | Description |
 | --- | --- | --- |
-| ARMv7 Android 7.0+ | OpenGL ES 3 | 32-bit `armeabi-v7a` Android (API 24+) build with SDL3 and OpenAL Soft. Tested on the NVIDIA Shield Tablet K1 with the NVIDIA Shield Controller. |
+| ARMv7 Android 7.0+ | OpenGL ES 3.2 | 32-bit `armeabi-v7a` Android (API 24+) build with SDL3 and OpenAL Soft. Tested on the NVIDIA Shield Tablet K1 with the NVIDIA Shield Controller. |
 
 The engine source is shared with upstream, which also targets Windows, macOS, Linux, 64-bit Android, iOS, WebAssembly, Dreamcast and Nintendo DSi. Those platforms are **not built, tested or supported in this fork**; use [upstream OpenJKDF2](https://github.com/shinyquagsire23/OpenJKDF2) for them.
 

@@ -4,7 +4,7 @@ This file is for AI agents and new contributors picking up this fork. It covers 
 
 ## 1. What this fork is
 
-- **Fork:** `dleer/OpenJKDF2_ARMv7-A`, from OpenJKDF2, a reimplementation of *Star Wars Jedi Knight: Dark Forces II* (1997) and *Mysteries of the Sith*.
+- **Fork:** `pandyssia/OpenJKDF2_ARMv7-A`, from OpenJKDF2, a reimplementation of *Star Wars Jedi Knight: Dark Forces II* (1997) and *Mysteries of the Sith*.
 - **One target device:** NVIDIA Shield Tablet K1. Android 7.0 (API 24), 32-bit ARMv7, Tegra K1 (4× Cortex-A15, GK20A Kepler GPU, OpenGL ES 3.2).
 - **How it's played:** often in console mode on a TV at 1920×1080 with the original Shield controller. The tablet's own screen is 1920×1200.
 - **Work branch:** `k1-render-build2b`. `master` holds the last merged state (the initial ARMv7 port). Older branches (`k1-render-build1`, `k1-render-build2`, `android-armv7-shield-k1`) are history.
@@ -31,7 +31,7 @@ There's no device in the agent environment. Every build is tested by the owner o
 2. **CI:** `.github/workflows/android-armv7.yml` ("Android ARMv7 (Shield Tablet K1)") runs **on demand only** (`workflow_dispatch`) and on `v*` tag pushes, not on ordinary pushes or PRs. It:
    - validates every shader pair with `glslangValidator` as GLSL ES 3.00, 3.10 and 3.20 (`.github/validate_shaders.sh`);
    - builds via `./build_android_armv7.sh` (NDK r27c, JDK 17);
-   - verifies the APK: armeabi-v7a only, no API ≥ 26 libraries, A15 instructions present (`sdiv`/`udiv`, `vfma`);
+   - verifies the APK, failing the job if it breaks a rule: armeabi-v7a only (no arm64/x86 libs), no API ≥ 26 libraries, `minSdkVersion` 24, A15 instructions present (`sdiv`/`udiv`, `vfma`);
    - uploads the APK artifact `OpenJKDF2-armeabi-v7a-arm-apk` and a simpleperf profiling kit;
    - publishes a GitHub Release only on `v*` tag pushes.
 3. **Watching CI:**
@@ -104,8 +104,8 @@ There's no device in the agent environment. Every build is tested by the owner o
 | Dither | `r_dither` / `bDither` | 0 |
 | 8-bit glow | `r_glow8bit` / `bGlow8` | 0 |
 | Anisotropy | `r_anisotropy` / `k1Anisotropy` | 0 |
-| MSAA | `k1Msaa` | 0 |
-| Alpha to coverage | `bK1AlphaToCoverage` | 0 |
+| MSAA | `r_msaa` / `k1Msaa` | 0 |
+| Alpha to coverage | `r_alphaToCoverage` / `bK1AlphaToCoverage` | 0 |
 | Show timings | `r_showGpuTimings` / `bShowGpuTimings` | 0 |
 | HUD scale | `jkPlayer_hudScale` | Integer, 1×–4× slider |
 
@@ -173,7 +173,7 @@ Advanced-page dependencies:
 
 1. See `docs/ShieldOptimization.md`.
 
-## 8. Open work (as of build 2u)
+## 8. Open work (as of build 2ac)
 
 1. **Waiting on owner feedback:** HDR lights (2r–2t).
 2. **Performance, in priority order:**
