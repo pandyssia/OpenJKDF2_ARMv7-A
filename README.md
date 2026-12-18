@@ -186,7 +186,7 @@ See the *Android ARMv7* section of [BUILDING.md](BUILDING.md). The rest of that 
 
 ## Contributing
 
-Bug reports and pull requests for this fork are welcome on [this repository](https://github.com/pandyssia/OpenJKDF2_ARMv7-A/issues). See [AGENTS.md](AGENTS.md) for the build and test loop and the code map, and attach an `adb logcat` capture to crash reports. Engine-wide cleanup work follows upstream's list in [CONTRIBUTING.md](CONTRIBUTING.md).
+Bug reports and pull requests for this fork are welcome on [this repository](https://github.com/pandyssia/OpenJKDF2_ARMv7-A/issues). See [AGENTS.md](AGENTS.md) for the build and test loop and the code map. Attach an `adb logcat` capture to crash reports.
 
 ## Known gaps
 
