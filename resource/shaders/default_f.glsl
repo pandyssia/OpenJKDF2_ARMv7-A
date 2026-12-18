@@ -77,6 +77,7 @@ uniform mat3 k1SkyRot;        // Added (K1): camera to world rotation (right, fo
 uniform vec2 k1SkyFwd;        // Added (K1): camera forward direction in the horizontal plane
 float k1SkyW = 0.0;            // Added (K1): 0..1 weight of the overhead (polar) sky mapping
 vec4 k1SkySample2 = vec4(0.0); // Added (K1): sky texture sampled with the overhead mapping
+vec2 k1SkyGx = vec2(0.0), k1SkyGy = vec2(0.0); // Added (K1): wrap-free texture gradients for the sky
 float k1Light;                // Added (K1): f_light, or 1.0 for horizon sky (marked by f_light < 0)
 uniform float k1_hdrLight;    // Added (K1): 1 = HDR scene, vertex color is stored at half scale
 
@@ -314,11 +315,28 @@ void main(void)
         float k1R = 1.5707963 - elev;
         vec2 k1Uv2 = f_uv + (kV * 1.2 * k1R) * vec2(cos(k1Yaw), sin(k1Yaw));
         k1SkySample2 = texture(tex, k1Uv2);
+        // Texture gradients for the sky. The hardware derivative of yaw jumps by a whole
+        // turn across the atan seam behind the camera, which picked the smallest mip and
+        // drew a bright line there; remove the jump so the gradient is the real one.
+        float k1Tau = 6.2831853;
+        float k1DyX = dFdx(yawRel), k1DyY = dFdy(yawRel);
+        k1DyX -= k1Tau * floor(k1DyX / k1Tau + 0.5);
+        k1DyY -= k1Tau * floor(k1DyY / k1Tau + 0.5);
+        k1SkyGx = vec2(-k1DyX * kU, -dFdx(elev) * kV);
+        k1SkyGy = vec2(-k1DyY * kU, -dFdy(elev) * kV);
         if (k1SkyW > 0.5 && tex_mode != TEX_MODE_K1_RGBA)
+        {
             adj_texcoords = k1Uv2; // paletted modes can't blend indices: switch at the midpoint instead
+            k1SkyGx = dFdx(k1Uv2);
+            k1SkyGy = dFdy(k1Uv2);
+        }
     }
 
-    vec4 sampled = texture(tex, adj_texcoords);
+    // Added (K1): explicit gradients so the sky can supply seam-free ones; identical to
+    // texture() for everything else.
+    vec2 k1Gx = dFdx(adj_texcoords), k1Gy = dFdy(adj_texcoords);
+    if (f_light < 0.0) { k1Gx = k1SkyGx; k1Gy = k1SkyGy; }
+    vec4 sampled = textureGrad(tex, adj_texcoords, k1Gx, k1Gy);
     if (k1SkyW > 0.0 && tex_mode == TEX_MODE_K1_RGBA)
         sampled = mix(sampled, k1SkySample2, k1SkyW); // Added (K1): overhead sky cross-fade
     vec4 sampledEmiss = texture(texEmiss, adj_texcoords);
