@@ -140,6 +140,18 @@ void sithRenderSky_CeilingFaceToPlane(rdProcEntry *pProcEntry, sithSurfaceInfo *
         rdVector_Scale3Acc(&a1a, tmp);
         pVertUV = &pProcEntry->aTexVerticies[i];
         rdVector_Add3Acc(&a1a, &sithCamera_g_pCurCamera->lookPos);
+#if defined(SDL2_RENDER) && !defined(TARGET_TWL)
+        // Added (K1): overhead sky. Ceiling faces take the same per-pixel mapping as the
+        // horizon faces (see sithRenderSky_HorizonFaceToPlane and default_f.glsl). With
+        // their own planar mapping they met the horizon faces along a visible seam,
+        // since the two mappings don't agree where one polygon ends and the other begins.
+        if (sithSector_horizontalPixelsPerRev > 0.0) {
+            pVertUV->x = 0.0;
+            pVertUV->y = 0.0;
+            pProcEntry->k1SkyScale = sithSector_horizontalPixelsPerRev * (flex_t)(1.0 / 6.283185307);
+        }
+        else
+#endif
         rdVector_Scale2(pVertUV, (rdVector2*)&a1a, 16.0);
 
 #ifdef QOL_IMPROVEMENTS
